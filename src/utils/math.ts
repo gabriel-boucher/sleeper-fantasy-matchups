@@ -6,9 +6,22 @@ export function getAverage(values: number[]): number {
   return sumBy(values, value => value) / values.length;
 }
 
-export function getVariance(values: number[]): number {
-  const average = getAverage(values);
-  return getAverage(values.map(value => (value - average) ** 2));
+export interface WeightedValue {
+  value: number;
+  weight: number;
+}
+
+export function getWeightedAverage(items: WeightedValue[]): number {
+  return sumBy(items, ({ value, weight }) => value * weight) / sumBy(items, ({ weight }) => weight);
+}
+
+export function getWeightedVariance(items: WeightedValue[]): number {
+  const average = getWeightedAverage(items);
+  return getWeightedAverage(items.map(({ value, weight }) => ({ value: (value - average) ** 2, weight })));
+}
+
+export function getEffectiveSampleSize(items: WeightedValue[]): number {
+  return sumBy(items, ({ weight }) => weight) ** 2 / sumBy(items, ({ weight }) => weight ** 2);
 }
 
 const ABRAMOWITZ_STEGUN_P = 0.2316419;

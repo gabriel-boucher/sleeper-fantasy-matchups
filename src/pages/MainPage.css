@@ -1,0 +1,5 @@
+@media (min-width: 1520px) {
+  .main-page {
+    --content-max-width: calc(var(--base-content-max-width) + var(--sidebar-width) + var(--space-4));
+  }
+}

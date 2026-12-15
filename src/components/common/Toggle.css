@@ -53,3 +53,17 @@
 .toggle:hover .toggle-label {
   color: var(--text);
 }
+
+.toggle-label-short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .toggle-label-full {
+    display: none;
+  }
+
+  .toggle-label-short {
+    display: inline;
+  }
+}

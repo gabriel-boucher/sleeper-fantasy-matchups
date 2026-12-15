@@ -1,6 +1,7 @@
 import { CHAMPIONSHIP_PLACE } from '../constants/playoffs';
 import { BracketMatchSpec, BracketSource, PlayoffRoundType, RosterId, Season, User, UserId, WeeklyPoints } from '../types/models';
 import { BracketLayout, getBracketLayout, RowSpan } from './bracketLayout';
+import { findFinal, getLastRound, isFirstAdvancing, Pair, sortSpecsByRound } from './bracketPlay';
 import { getSeedRosterIds } from './bracketSeeding';
 import { getPointsOverWeeks, hasPointsFromWeek } from './weeklyPoints';
 
@@ -64,12 +65,16 @@ export interface PlayoffInputs {
   allPlayOrder: UserId[];
 }
 
-type Pair<T> = [T, T];
 type WinnerIndex = 0 | 1 | null;
 
-interface Slot {
+export interface BracketSlot {
   rosterId: RosterId;
   seed: number;
+}
+
+export interface BracketSeats {
+  toSlot: (realRosterId: RosterId) => BracketSlot;
+  isAllPlay: boolean;
 }
 
 interface Seeding {
@@ -81,13 +86,13 @@ interface Seeding {
 interface ResolvedMatch {
   spec: BracketMatchSpec;
   weeks: number[];
-  slots: Pair<Slot | null>;
+  slots: Pair<BracketSlot | null>;
   points: Pair<number | null>;
   winnerIndex: WinnerIndex;
   isLive: boolean;
 }
 
-type TeamFactory = (slot: Slot, points?: number | null) => PlayoffTeam;
+type TeamFactory = (slot: BracketSlot, points?: number | null) => PlayoffTeam;
 
 export function canProjectPlayoffs({ playoffTeamCount, completedMatchups }: Season): boolean {
   return playoffTeamCount !== null && completedMatchups.length > 0;
@@ -102,9 +107,9 @@ export function buildPlayoffBracket(inputs: PlayoffInputs): PlayoffBracket | nul
   const seeding = getSeeding(inputs);
   if (!seeding) return null;
 
-  const specs = [...inputs.specs].sort((a, b) => a.round - b.round || a.id - b.id);
-  const lastRound = Math.max(...specs.map(spec => spec.round));
-  const final = specs.find(spec => spec.place === CHAMPIONSHIP_PLACE) ?? specs.find(spec => spec.round === lastRound);
+  const specs = sortSpecsByRound(inputs.specs);
+  const lastRound = getLastRound(specs);
+  const final = findFinal(specs);
   const layout = getBracketLayout(specs, final);
   const matches = resolveMatches(specs, lastRound, inputs, seeding);
   const toTeam: TeamFactory = (slot, points = null) => toPlayoffTeam(slot, points, seeding, inputs);
@@ -131,12 +136,17 @@ function getSeeding({ specs, seeding, seedOffset, rosterOwners, realOrder, allPl
   return { realSeeds, seeds: isAllPlay ? allPlaySeeds : realSeeds, isAllPlay };
 }
 
-function getSeededSlot(realRosterId: RosterId, { realSeeds, seeds }: Seeding): Slot {
+export function getBracketSeats(inputs: PlayoffInputs): BracketSeats | null {
+  const seeding = getSeeding(inputs);
+  return seeding && { toSlot: realRosterId => getSeededSlot(realRosterId, seeding), isAllPlay: seeding.isAllPlay };
+}
+
+function getSeededSlot(realRosterId: RosterId, { realSeeds, seeds }: Seeding): BracketSlot {
   const seed = realSeeds.indexOf(realRosterId) + 1;
   return { rosterId: seeds[seed - 1], seed };
 }
 
-function toPlayoffTeam(slot: Slot, points: number | null, { realSeeds }: Seeding, { rosterOwners, seedOffset }: PlayoffInputs): PlayoffTeam {
+function toPlayoffTeam(slot: BracketSlot, points: number | null, { realSeeds }: Seeding, { rosterOwners, seedOffset }: PlayoffInputs): PlayoffTeam {
   const realSeedIndex = realSeeds.indexOf(slot.rosterId);
   return {
     user: rosterOwners.get(slot.rosterId)!,
@@ -146,11 +156,15 @@ function toPlayoffTeam(slot: Slot, points: number | null, { realSeeds }: Seeding
   };
 }
 
-export function getRoundLength(round: number, lastRound: number, roundType: PlayoffRoundType): number {
+function getRoundLength(round: number, lastRound: number, roundType: PlayoffRoundType): number {
   return roundType === 'two-week' || (roundType === 'two-week-final' && round === lastRound) ? 2 : 1;
 }
 
-function getRoundWeeks(round: number, lastRound: number, firstPlayoffWeek: number, roundType: PlayoffRoundType): number[] {
+export function isLowerScoreAdvancing(kind: BracketKind): boolean {
+  return kind === 'toiletBowl';
+}
+
+export function getRoundWeeks(round: number, lastRound: number, firstPlayoffWeek: number, roundType: PlayoffRoundType): number[] {
   let start = firstPlayoffWeek;
   for (let r = 1; r < round; r++) start += getRoundLength(r, lastRound, roundType);
   return Array.from({ length: getRoundLength(round, lastRound, roundType) }, (_, i) => start + i);
@@ -160,30 +174,30 @@ function resolveMatches(specs: BracketMatchSpec[], lastRound: number, inputs: Pl
   const { firstPlayoffWeek, roundType, liveWeek, weeklyPoints, rosterOwners, kind } = inputs;
   const resolved = new Map<number, ResolvedMatch>();
 
-  const resolveSource = (source: BracketSource | null): Slot | null => {
+  const resolveSource = (source: BracketSource | null): BracketSlot | null => {
     if (!source) return null;
     if (source.kind === 'seed') return getSeededSlot(source.rosterId, seeding);
     const feeder = resolved.get(source.matchId);
     if (!feeder) return null;
     return source.kind === 'winner' ? getWinner(feeder) : getLoser(feeder);
   };
-  const getSlotPoints = (slot: Slot | null, weeks: number[]) =>
+  const getSlotPoints = (slot: BracketSlot | null, weeks: number[]) =>
     slot && getPointsOverWeeks(weeklyPoints, rosterOwners.get(slot.rosterId)!.id, weeks);
 
   specs.forEach(spec => {
     const weeks = getRoundWeeks(spec.round, lastRound, firstPlayoffWeek, roundType);
     const isLive = liveWeek !== null && weeks.includes(liveWeek);
-    const slots: Pair<Slot | null> = [resolveSource(spec.sources[0]), resolveSource(spec.sources[1])];
+    const slots: Pair<BracketSlot | null> = [resolveSource(spec.sources[0]), resolveSource(spec.sources[1])];
     const points: Pair<number | null> = [getSlotPoints(slots[0], weeks), getSlotPoints(slots[1], weeks)];
     const recordedWinner = seeding.isAllPlay ? null : spec.recordedWinner;
-    const winnerIndex = isLive ? null : pickWinner(slots, points, recordedWinner, kind === 'toiletBowl');
+    const winnerIndex = isLive ? null : pickWinner(slots, points, recordedWinner, isLowerScoreAdvancing(kind));
     resolved.set(spec.id, { spec, weeks, slots, points, winnerIndex, isLive });
   });
 
   return resolved;
 }
 
-function pickWinner(slots: Pair<Slot | null>, points: Pair<number | null>, recordedWinner: RosterId | null, lowerScoreAdvances: boolean): WinnerIndex {
+function pickWinner(slots: Pair<BracketSlot | null>, points: Pair<number | null>, recordedWinner: RosterId | null, lowerScoreAdvances: boolean): WinnerIndex {
   const [a, b] = slots;
   if (!a || !b) return null;
   if (recordedWinner === a.rosterId) return 0;
@@ -193,15 +207,14 @@ function pickWinner(slots: Pair<Slot | null>, points: Pair<number | null>, recor
   const isUnplayed = pointsA === null || pointsB === null || (pointsA === 0 && pointsB === 0);
   if (isUnplayed) return null;
 
-  const firstAdvances = pointsA !== pointsB ? pointsA > pointsB : a.seed <= b.seed;
-  return firstAdvances !== lowerScoreAdvances ? 0 : 1;
+  return isFirstAdvancing([pointsA, pointsB], a.seed <= b.seed, lowerScoreAdvances) ? 0 : 1;
 }
 
-function getWinner({ slots, winnerIndex }: ResolvedMatch): Slot | null {
+function getWinner({ slots, winnerIndex }: ResolvedMatch): BracketSlot | null {
   return winnerIndex === null ? null : slots[winnerIndex];
 }
 
-function getLoser({ slots, winnerIndex }: ResolvedMatch): Slot | null {
+function getLoser({ slots, winnerIndex }: ResolvedMatch): BracketSlot | null {
   return winnerIndex === null ? null : slots[1 - winnerIndex];
 }
 

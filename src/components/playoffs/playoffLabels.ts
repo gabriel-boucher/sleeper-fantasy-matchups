@@ -3,11 +3,17 @@ import { BracketKind, BracketMode } from '../../domain/playoffs';
 import { Season } from '../../types/models';
 import { formatOrdinal } from '../../utils/format';
 
+export const SCORE_FORECAST_HINT =
+  'For the next few weeks, scores are built player by player around each team\'s best projected lineup: steadier for ' +
+  'quarterbacks and kickers, swingier for receivers and defenses, with Questionable and Doubtful players sometimes sitting out. ' +
+  'Beyond that, scores follow each team\'s scoring so far, with recent weeks counting more. ' +
+  'Games in progress keep the points already scored.';
+
 const ROUND_NAMES_FROM_LAST = ['Championship', 'Semifinals', 'Quarterfinals'];
 const RESIMULATED_HINT = 'Re-seeded from the standings under your custom league settings, with each game decided by the re-scored points.';
 const SIMULATION_HINT =
-  `Estimated from ${PLAYOFF_ODDS_RUN_COUNT.toLocaleString()} simulated seasons, with random scores based on each team's scoring so far. ` +
-  'The bracket is seeded by each team\'s average simulated finish. Trades, waiver pickups and injuries aren\'t accounted for.';
+  `Estimated from ${PLAYOFF_ODDS_RUN_COUNT.toLocaleString()} simulated seasons. ${SCORE_FORECAST_HINT} ` +
+  'The bracket is seeded by each team\'s average simulated finish.';
 
 export const TO_BE_DECIDED = 'To be decided';
 

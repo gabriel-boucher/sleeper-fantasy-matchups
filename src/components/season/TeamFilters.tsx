@@ -4,6 +4,7 @@ import { TeamRecord, User, UserId } from '../../types/models';
 import { ListboxOption } from '../common/Listbox';
 import { ListboxField } from '../common/ListboxField';
 import { UsernameLink } from '../common/TeamLinks';
+import { FilterPortal } from '../league/FilterPortal';
 
 interface TeamFiltersProps {
   users: User[];
@@ -26,7 +27,7 @@ export function TeamFilters({ users, userId, scheduleOwnerId, recordsByScheduleO
   const toScheduleOption = (user: User): ListboxOption => ({ ...toTeamOption(user), detailInOpenList: formatRecordOnScheduleOf(user.id) });
 
   return (
-    <div className="field-row">
+    <FilterPortal name="teamFields">
       <ListboxField
         id="user-select"
         label="Team"
@@ -46,7 +47,7 @@ export function TeamFilters({ users, userId, scheduleOwnerId, recordsByScheduleO
         labelExtra={scheduleOwner && <ManagedBy user={scheduleOwner} />}
         onChange={onScheduleOwnerChange}
       />
-    </div>
+    </FilterPortal>
   );
 }
 

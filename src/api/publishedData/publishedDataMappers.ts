@@ -8,14 +8,15 @@ export function toPublishedPlayers(playerDtos: Record<PlayerId, PlayerDto>, espn
   Object.entries(playerDtos).forEach(([id, player]) => {
     if (!player.fantasy_positions?.length) return;
     const espnId = espnIdsBySleeperId[id] ?? (player.espn_id ? String(player.espn_id) : null);
-    players[id] = [getPlayerName(player, id), player.fantasy_positions, player.team ?? null, espnId];
+    const fields = [getPlayerName(player, id), player.fantasy_positions, player.team ?? null, espnId] as const;
+    players[id] = player.injury_status ? [...fields, player.injury_status] : [...fields];
   });
   return players;
 }
 
 export function toPlayerDirectory(players: PublishedPlayers): PlayerDirectory {
-  return new Map(Object.entries(players).map(([id, [name, positions, nflTeam, espnId]]): [PlayerId, PlayerInfo] =>
-    [id, { name, positions, nflTeam, espnId }]
+  return new Map(Object.entries(players).map(([id, [name, positions, nflTeam, espnId, injuryStatus = null]]): [PlayerId, PlayerInfo] =>
+    [id, { name, positions, nflTeam, espnId, injuryStatus }]
   ));
 }
 

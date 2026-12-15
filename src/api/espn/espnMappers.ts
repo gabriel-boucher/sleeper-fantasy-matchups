@@ -1,5 +1,5 @@
-import { PlayerDirectory, PlayerId } from '../../types/models';
-import { EspnGameSummaryDto, EspnScoreboardDto, EspnTeamPlayersDto } from './espnDto';
+import { NflGameClock, NflGamePhase, PlayerDirectory, PlayerId } from '../../types/models';
+import { EspnEventDto, EspnGameSummaryDto, EspnScoreboardDto, EspnTeamPlayersDto } from './espnDto';
 import { EspnGame, InjuredPlayer, PlayName } from './espnModels';
 import { createPlayNameLookup, splitFullName } from './espnNames';
 import { toEspnTeamCode } from './espnTeamCodes';
@@ -17,7 +17,25 @@ const LEFT_GAME_PHRASES = /\b(left|exited|departed|went out|carted|helped off|li
 const DID_NOT_LEAVE_GAME_PHRASES = /\b(briefly|but returned|later returned|returned to the game|returned after|came back|re-?entered|inactive|missed|missing|sat out|did not play|didn't play|did not make the trip|didn't make the trip|(?:placed|put|moved) on injured reserve|played without|were without|was without|pregame|warmups|before kickoff|no injuries)\b/i;
 
 export function toEspnGames(scoreboard: EspnScoreboardDto): EspnGame[] {
-  return (scoreboard.events ?? []).map(event => ({ id: event.id, isFinal: event.status?.type?.completed ?? false }));
+  return (scoreboard.events ?? []).map(event => ({
+    id: event.id,
+    isFinal: event.status?.type?.completed ?? false,
+    teamCodes: (event.competitions?.[0]?.competitors ?? []).flatMap(competitor => competitor.team?.abbreviation ?? []),
+    clock: toGameClock(event)
+  }));
+}
+
+function toGameClock({ status }: EspnEventDto): NflGameClock {
+  return {
+    phase: toGamePhase(status?.type?.state),
+    period: status?.period ?? 0,
+    secondsLeftInPeriod: status?.clock ?? 0
+  };
+}
+
+function toGamePhase(state: string | null | undefined): NflGamePhase {
+  if (state === 'in') return 'inProgress';
+  return state === 'post' ? 'final' : 'notStarted';
 }
 
 export function toInjuredPlayers(summary: EspnGameSummaryDto): InjuredPlayer[] {

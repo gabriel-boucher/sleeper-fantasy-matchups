@@ -4,8 +4,7 @@ import { getMedian } from '../utils/math';
 import { getAllPlayLeaderboard } from './leaderboard';
 import { PlayoffSeeding } from './playoffs';
 import { addAllPlayResults, addGame, addResult, copyStandings, createEmptyRecord, getGameResult } from './records';
-
-export type DrawTeamScore = (userId: UserId) => number;
+import { DrawTeamScore } from './scoreForecast';
 
 interface SimulatedWeek {
   matchups: Matchup[];
@@ -28,7 +27,7 @@ export function simulateStandings(
 ): Map<UserId, TeamRecord> {
   const standings = copyStandings(startingStandings);
   remainingWeeks.forEach(matchups => {
-    const scores = new Map(matchups.map(m => [m.team.user.id, drawTeamScore(m.team.user.id)]));
+    const scores = new Map(matchups.map(m => [m.team.user.id, drawTeamScore(m.team.user.id, m.week)]));
     scoreWeek(standings, { matchups, scores });
   });
   return standings;

@@ -262,6 +262,13 @@
   text-overflow: ellipsis;
 }
 
+.lineup-player-bye {
+  flex-shrink: 0;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--loss);
+}
+
 .lineup-player-empty {
   color: var(--text-subtle);
   font-style: italic;

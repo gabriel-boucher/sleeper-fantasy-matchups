@@ -9,6 +9,10 @@ export function groupBy<T, K>(items: T[], getKey: (item: T) => K): Map<K, T[]> {
   return groups;
 }
 
+export function partition<T>(items: T[], isIncluded: (item: T) => boolean): [T[], T[]] {
+  return [items.filter(isIncluded), items.filter(item => !isIncluded(item))];
+}
+
 export function filterEntries<V>(record: Record<string, V>, keep: (key: string, value: V) => boolean): Record<string, V> {
   return Object.fromEntries(Object.entries(record).filter(([key, value]) => keep(key, value)));
 }

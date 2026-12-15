@@ -10,6 +10,7 @@ export function toLeagueRules({ settings = {} }: LeagueDto): LeagueRules {
     startWeek: Math.max(settings.start_week ?? FIRST_WEEK, FIRST_WEEK),
     regularSeasonEnd: settings.playoff_week_start ? settings.playoff_week_start - 1 : null,
     playoffRoundType: PLAYOFF_ROUND_TYPES[settings.playoff_round_type ?? 0] ?? 'one-week',
+    playoffPairing: settings.playoff_seed_type === SETTING_ENABLED ? 'reseeded' : 'fixed',
     playoffTeamCount: settings.playoff_teams ?? null,
     isBestBall: settings.best_ball === SETTING_ENABLED,
     hasMedianGame: (settings.league_average_match ?? 0) > 0

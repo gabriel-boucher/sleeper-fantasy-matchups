@@ -1,0 +1,25 @@
+.filters-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.filters-fields {
+  --filters-gap: var(--space-4);
+  --filters-group-gap: var(--space-5);
+  display: grid;
+  gap: var(--filters-group-gap);
+}
+
+@media (min-width: 1001px) and (max-width: 1519px) {
+  .filters-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .filters-fields {
+    --filters-gap: var(--space-3);
+    --filters-group-gap: var(--space-4);
+  }
+}

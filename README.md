@@ -112,10 +112,10 @@ src/
   components/      React components, grouped by feature, each with its own CSS
     common/        Shared controls (panel, section, select, segmented toggle, step navigator, modal, status messages)
     icons/         Inline SVG icons
-    layout/        Page chrome (navbar, page content)
+    layout/        Page chrome (navbar, page content, sidebar layout)
     search/        Username form and search errors
-    league/        League and season pickers
-    season/        Season view and team / schedule filters
+    league/        Filters panel (league and season pickers, slots for the season filters)
+    season/        Season view, team / schedule filters and live week switch (rendered into the filters panel)
     record/        Season record card and record tiles
     matchups/      Weekly matchup cards and list
     lineup/        Head-to-head lineup dialog and player avatars
@@ -131,11 +131,11 @@ src/
     publishedData/ Files published to the data branch by the GitHub Action
   types/           Models shared across the app
   domain/          Pure fantasy logic with no React or network
-  services/        Loading and caching of leagues, seasons, brackets, players, projections, player stats and injuries
-  context/         React contexts (user search, team selection, league settings, settings draft)
-  hooks/           React hooks (async loading, live refresh, team selection, playoff brackets and simulation, URL sync, stored preferences)
-  constants/       Shared constants (weeks, playoff places and simulation settings, cache duration, chart series, record tiles, leaderboard column groups, scoring setting groups)
-  utils/           Generic helpers (math, collections, formatting, seeded random numbers, expiring cache, weekly cache, storage, URL parameters)
+  services/        Loading and caching of leagues, seasons, brackets, players, projections, player stats, injuries, NFL game clocks and bye weeks
+  context/         React contexts (user search, team selection, league settings, settings draft, filters panel slots, lineup player status)
+  hooks/           React hooks (async loading, live refresh, team selection, playoff brackets and simulation, score forecasting, URL sync, stored preferences)
+  constants/       Shared constants (weeks, playoff places and simulation settings, player outlook, cache duration, chart series, record tiles, leaderboard column groups, scoring setting groups)
+  utils/           Generic helpers (math, collections, formatting, seeded random numbers, memoization, expiring cache, weekly cache, storage, URL parameters)
   styles/          Global design tokens (variables.css), reset and shared building blocks
 scripts/           Node scripts run by the GitHub Action (publishData.ts and its lib/ modules)
 ```

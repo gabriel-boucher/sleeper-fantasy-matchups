@@ -2,6 +2,7 @@ import { getProjections } from '../api/sleeper/sleeperApi';
 import { hasScoringChanges } from '../domain/leagueSettings';
 import { getWeeks } from '../domain/matchups';
 import { getProjectedPoints } from '../domain/projections';
+import { getUpcomingForecastWeeks } from '../domain/scoreForecast';
 import { Matchup, PlayerId, PlayerProjections, ProjectionSettings, Season, WeeklyProjections } from '../types/models';
 import { filterEntries } from '../utils/collections';
 import { roundPoints } from '../utils/math';
@@ -23,7 +24,7 @@ export async function loadProjections(season: Season): Promise<WeeklyProjections
   const store = openProjectionStore(season, settings);
   const completedWeeks = getWeeks(season.completedMatchups);
   const projections = await loadWeeks({
-    weeks: withLiveWeek(completedWeeks, season.liveWeek),
+    weeks: [...withLiveWeek(completedWeeks, season.liveWeek), ...getUpcomingForecastWeeks(season, completedWeeks)],
     liveWeek: season.liveWeek,
     stored: store.stored,
     fetchWeek: week => fetchWeekProjections(settings, week).catch(() => null)

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { FIRST_WEEK } from '../constants/weeks';
 import { getSeedRosterIds, sortRosterIdsByStandings } from '../domain/bracketSeeding';
+import { BracketInputsByKind } from '../domain/championshipOdds';
 import { getAllPlayLeaderboard } from '../domain/leaderboard';
 import { ConfirmedOutcome, getConfirmedOutcomes } from '../domain/playoffClinching';
 import { PlayoffOdds } from '../domain/playoffOdds';
@@ -11,17 +12,22 @@ import {
   canProjectPlayoffs,
   hasPlayoffsStarted,
   PlayoffBracket,
+  PlayoffInputs,
   PlayoffSeeding
 } from '../domain/playoffs';
 import { getProjectedBrackets } from '../domain/projectedBracket';
+import { ForecastSources } from '../domain/scoreForecast';
 import { withLivePoints } from '../domain/weeklyPoints';
 import { Matchup, RosterId, Season, UserId } from '../types/models';
 import { useBrackets } from './useBrackets';
+import { useChampionshipOdds } from './useChampionshipOdds';
 import { usePlayoffSimulation } from './usePlayoffSimulation';
+import { useScoreForecaster } from './useScoreForecaster';
 
 interface PlayoffsOptions {
   season: Season;
   liveMatchups: Matchup[];
+  forecastSources: ForecastSources;
   seeding: PlayoffSeeding;
   requestedKind: BracketKind;
 }
@@ -59,14 +65,15 @@ function toUserIds(odds: PlayoffOdds[]): UserId[] {
   return odds.map(teamOdds => teamOdds.user.id);
 }
 
-export function usePlayoffs({ season, liveMatchups, seeding, requestedKind }: PlayoffsOptions): PlayoffsState {
+export function usePlayoffs({ season, liveMatchups, forecastSources, seeding, requestedKind }: PlayoffsOptions): PlayoffsState {
   const firstPlayoffWeek = season.lastRegularSeasonWeek + 1;
   const isStarted = hasPlayoffsStarted(season.completedWeeklyPoints, season.liveWeek, firstPlayoffWeek);
   const mode = getBracketMode(isStarted, season.isCustomized);
   const usesRecordedBrackets = mode === 'recorded';
   const isProjected = mode === 'projected';
   const fetchedBrackets = useBrackets(usesRecordedBrackets ? season.leagueId : null);
-  const simulation = usePlayoffSimulation(season, seeding, isProjected);
+  const forecastScore = useScoreForecaster(season, liveMatchups, forecastSources);
+  const simulation = usePlayoffSimulation(season, seeding, forecastScore, isProjected);
   const standingsOrder = useStandingsOrder(season);
   const leaderboardAllPlayOrder = useAllPlayOrder(season);
 
@@ -85,26 +92,34 @@ export function usePlayoffs({ season, liveMatchups, seeding, requestedKind }: Pl
   const hasToiletBowl = !!brackets && getSeedRosterIds(brackets.losers).length > 0;
   const kind = hasToiletBowl ? requestedKind : 'winners';
 
-  const bracket = useMemo(() => {
+  const bracketInputs = useMemo((): BracketInputsByKind | null => {
     if (!brackets) return null;
-    const isWinners = kind === 'winners';
-    return buildPlayoffBracket({
-      kind,
-      seeding,
-      specs: isWinners ? brackets.winners : brackets.losers,
-      seedOffset: isWinners ? 0 : getSeedRosterIds(brackets.winners).length,
-      weeklyPoints: withLivePoints(season.completedWeeklyPoints, liveMatchups),
-      liveWeek: season.liveWeek,
-      rosterOwners: season.rosterOwners,
-      firstPlayoffWeek,
-      roundType: season.playoffRoundType,
-      realOrder,
-      allPlayOrder
-    });
-  }, [brackets, kind, seeding, season, liveMatchups, firstPlayoffWeek, realOrder, allPlayOrder]);
+    const toInputs = (bracketKind: BracketKind): PlayoffInputs => {
+      const isWinners = bracketKind === 'winners';
+      return {
+        kind: bracketKind,
+        seeding,
+        specs: isWinners ? brackets.winners : brackets.losers,
+        seedOffset: isWinners ? 0 : getSeedRosterIds(brackets.winners).length,
+        weeklyPoints: withLivePoints(season.completedWeeklyPoints, liveMatchups),
+        liveWeek: season.liveWeek,
+        rosterOwners: season.rosterOwners,
+        firstPlayoffWeek,
+        roundType: season.playoffRoundType,
+        realOrder,
+        allPlayOrder
+      };
+    };
+    return { winners: toInputs('winners'), toiletBowl: hasToiletBowl ? toInputs('toiletBowl') : null };
+  }, [brackets, hasToiletBowl, seeding, season, liveMatchups, firstPlayoffWeek, realOrder, allPlayOrder]);
+
+  const shownInputs = kind === 'toiletBowl' ? bracketInputs?.toiletBowl : bracketInputs?.winners;
+  const bracket = useMemo(() => (shownInputs ? buildPlayoffBracket(shownInputs) : null), [shownInputs]);
+  const championshipOdds = useChampionshipOdds({ bracketInputs, pairing: season.playoffPairing, forecastScore, isEnabled: !isProjected });
 
   const realConfirmedOutcomes = useMemo(() => (isProjected ? getConfirmedOutcomes(season) : null), [isProjected, season]);
   const confirmedOutcomes = seeding === 'real' ? realConfirmedOutcomes : null;
-  const odds = simulation && (seeding === 'allPlay' ? simulation.allPlay : simulation.real);
+  const regularSeasonOdds = simulation && (seeding === 'allPlay' ? simulation.allPlay : simulation.real);
+  const odds = isProjected ? regularSeasonOdds : championshipOdds;
   return { bracket, kind, hasToiletBowl, mode, odds, confirmedOutcomes };
 }

@@ -1,6 +1,12 @@
 import { PlayerId } from '../../types/models';
 
-export type PublishedPlayer = [name: string, positions: string[], nflTeam: string | null, espnId: string | null];
+export type PublishedPlayer = [
+  name: string,
+  positions: string[],
+  nflTeam: string | null,
+  espnId: string | null,
+  injuryStatus?: string | null
+];
 export type PublishedPlayers = Record<PlayerId, PublishedPlayer>;
 
 export interface PublishedPlayersDto {

@@ -6,15 +6,14 @@ import {
 } from '../../constants/leaderboardColumnGroups';
 import { FIRST_WEEK } from '../../constants/weeks';
 import { useTeamSelectionContext } from '../../context/teamSelectionContext';
-import { getAllPlayLeaderboard, getLeaderboardWeeks, withLiveResults } from '../../domain/leaderboard';
+import { getAllPlayLeaderboard, getLeaderboardWeeks } from '../../domain/leaderboard';
 import { DEFAULT_SORT } from '../../domain/leaderboardSort';
 import { useMidGameInjuries } from '../../hooks/useMidGameInjuries';
 import { useStoredSet } from '../../hooks/useStoredSet';
 import { useUrlParamsSync } from '../../hooks/useUrlParamsSync';
-import { Matchup, Season } from '../../types/models';
+import { Season } from '../../types/models';
 import { readUrlParam } from '../../utils/urlParams';
 import { Segment, SegmentedControl } from '../common/SegmentedControl';
-import { Toggle } from '../common/Toggle';
 import { WeekNavigator } from '../common/WeekNavigator';
 import { Leaderboard } from './Leaderboard';
 import { getColumnState } from './leaderboardColumns';
@@ -27,18 +26,10 @@ const VIEWS: Segment<LeaderboardView>[] = [
   { value: 'week', label: 'Week by week' }
 ];
 
-const LIVE_WEEK_INCLUDED_PARAM = '1';
 const NO_WEEK = 0;
 
 interface LeaderboardSectionProps {
   season: Season;
-  liveMatchups: Matchup[];
-}
-
-function getIncludableLiveWeek(season: Season, liveMatchups: Matchup[]): number | null {
-  const { liveWeek, lastRegularSeasonWeek } = season;
-  const isRegularSeasonWeekInProgress = liveWeek !== null && liveWeek <= lastRegularSeasonWeek && liveMatchups.length > 0;
-  return isRegularSeasonWeekInProgress ? liveWeek : null;
 }
 
 function readWeekFromUrl(weeks: number[]): number | null {
@@ -46,17 +37,9 @@ function readWeekFromUrl(weeks: number[]): number | null {
   return weeks.includes(linkedWeek) ? linkedWeek : null;
 }
 
-export function LeaderboardSection({ season, liveMatchups }: LeaderboardSectionProps) {
-  const { completedMatchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame } = season;
+export function LeaderboardSection({ season }: LeaderboardSectionProps) {
+  const { completedMatchups: matchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame } = season;
 
-  const liveWeek = getIncludableLiveWeek(season, liveMatchups);
-  const [wantsLiveWeek, setWantsLiveWeek] = useState(() => readUrlParam('live') === LIVE_WEEK_INCLUDED_PARAM);
-  const isLiveWeekIncluded = wantsLiveWeek && liveWeek !== null;
-
-  const matchups = useMemo(
-    () => (isLiveWeekIncluded ? [...completedMatchups, ...liveMatchups] : completedMatchups),
-    [isLiveWeekIncluded, completedMatchups, liveMatchups]
-  );
   const weeks = useMemo(() => getLeaderboardWeeks(matchups, lastRegularSeasonWeek), [matchups, lastRegularSeasonWeek]);
   const latestWeek = weeks[weeks.length - 1] ?? NO_WEEK;
 
@@ -65,10 +48,7 @@ export function LeaderboardSection({ season, liveMatchups }: LeaderboardSectionP
   const [selectedWeek, setSelectedWeek] = useState(linkedWeek ?? latestWeek);
   const week = weeks.includes(selectedWeek) ? selectedWeek : latestWeek;
 
-  useUrlParamsSync({
-    week: view === 'week' ? String(week) : null,
-    live: isLiveWeekIncluded ? LIVE_WEEK_INCLUDED_PARAM : null
-  });
+  useUrlParamsSync({ week: view === 'week' ? String(week) : null });
 
   const hiddenGroups = useStoredSet(HIDDEN_COLUMN_GROUPS_STORAGE_KEY, COLUMN_GROUP_KEYS, COLUMN_GROUPS_HIDDEN_BY_DEFAULT);
   const { data: injuries, loading: isLoadingInjuries } = useMidGameInjuries(season, weeks, !hiddenGroups.keys.has('injuries'));
@@ -78,14 +58,13 @@ export function LeaderboardSection({ season, liveMatchups }: LeaderboardSectionP
     if (view === 'week') {
       return getAllPlayLeaderboard(matchups, teamUsers, { from: week, to: week }, { hasMedianGame, injuries });
     }
-    const standings = isLiveWeekIncluded ? withLiveResults(officialStandings, liveMatchups, hasMedianGame) : officialStandings;
     return getAllPlayLeaderboard(
       matchups,
       teamUsers,
       { from: FIRST_WEEK, to: lastRegularSeasonWeek },
-      { officialStandings: standings, hasMedianGame, injuries }
+      { officialStandings, hasMedianGame, injuries }
     );
-  }, [view, week, matchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame, injuries, isLiveWeekIncluded, liveMatchups]);
+  }, [view, week, matchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame, injuries]);
 
   const columnState = useMemo(
     () => getColumnState(entries, { isLoadingInjuries }, hiddenGroups.keys, sort),
@@ -94,25 +73,12 @@ export function LeaderboardSection({ season, liveMatchups }: LeaderboardSectionP
   const { selectedUserId } = useTeamSelectionContext();
   const selectedUser = teamUsers.find(user => user.id === selectedUserId) ?? null;
 
-  function changeLiveWeekInclusion(isIncluded: boolean) {
-    setWantsLiveWeek(isIncluded);
-    const isLeavingViewedWeek = !isIncluded && week === liveWeek;
-    if (isLeavingViewedWeek) setSelectedWeek(weeks.filter(w => w !== liveWeek).at(-1) ?? NO_WEEK);
-  }
-
   if (weeks.length === 0) return null;
 
   return (
     <Leaderboard
       entries={entries}
-      viewControls={
-        <>
-          {liveWeek !== null && (
-            <Toggle label={`Week ${liveWeek}`} checked={isLiveWeekIncluded} onChange={changeLiveWeekInclusion} />
-          )}
-          <SegmentedControl label="Leaderboard view" segments={VIEWS} value={view} onChange={setView} />
-        </>
-      }
+      viewControls={<SegmentedControl label="Leaderboard view" segments={VIEWS} value={view} onChange={setView} />}
       weekNavigator={view === 'week' && <WeekNavigator weeks={weeks} week={week} onChange={setSelectedWeek} />}
       hiddenGroups={hiddenGroups}
       columnState={columnState}

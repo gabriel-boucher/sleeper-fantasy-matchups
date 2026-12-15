@@ -1,5 +1,6 @@
 import { MouseEvent } from 'react';
 import { useUserSearchContext } from '../../context/userSearchContext';
+import { useHeightAsCssVariable } from '../../hooks/useHeightAsCssVariable';
 import { AppName } from '../common/AppName';
 import { UsernameForm } from '../search/UsernameForm';
 import './Navbar.css';
@@ -16,6 +17,7 @@ interface NavbarProps {
 
 export function Navbar({ username }: NavbarProps) {
   const { goHome } = useUserSearchContext();
+  const measureNavbar = useHeightAsCssVariable<HTMLElement>('--navbar-height');
 
   function handleHomeClick(e: MouseEvent<HTMLAnchorElement>) {
     if (opensInNewTabOrWindow(e)) return;
@@ -24,7 +26,7 @@ export function Navbar({ username }: NavbarProps) {
   }
 
   return (
-    <header className="navbar on-turf">
+    <header className="navbar on-turf" ref={measureNavbar}>
       <div className="navbar-inner">
         <h1 className="navbar-title">
           <a href="/" className="navbar-home" onClick={handleHomeClick}><AppName /></a>

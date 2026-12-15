@@ -1,8 +1,4 @@
-import { ReactNode } from 'react';
 import { RecordTileVariant } from '../../constants/recordTiles';
-import { getPlayedMatchups, getRecord } from '../../domain/matchups';
-import { getTotalProjection } from '../../domain/projections';
-import { addRecords } from '../../domain/records';
 import { ScheduleRange } from '../../domain/schedules';
 import { Matchup, TeamRecord, UserId } from '../../types/models';
 import { formatPoints } from '../../utils/format';
@@ -18,7 +14,8 @@ interface RecordDetailsProps {
   liveMatchup: Matchup | null;
   onSelectMatchup: (matchup: Matchup) => void;
   ownScheduleRecord: TeamRecord;
-  medianRecord: TeamRecord;
+  shownScheduleRecord: TeamRecord;
+  shownScheduleProjection: number | null;
   weeklyMedians: Map<number, number>;
   scheduleRange: ScheduleRange | null;
   activeTile: RecordTileVariant | null;
@@ -26,15 +23,12 @@ interface RecordDetailsProps {
 }
 
 interface RecordSummaryProps extends Omit<RecordDetailsProps, 'matchups'> {
-  teamFilters: ReactNode;
   matchups: Matchup[] | null;
 }
 
-export function RecordSummary({ teamFilters, matchups, ...detailsProps }: RecordSummaryProps) {
+export function RecordSummary({ matchups, ...detailsProps }: RecordSummaryProps) {
   return (
-    <Panel title="Season record" className="record-summary">
-      <div className="record-summary-controls">{teamFilters}</div>
-
+    <Panel title="Season record">
       {matchups
         ? <RecordDetails matchups={matchups} {...detailsProps} />
         : <p className="empty-state">Pick a team to see its season.</p>}
@@ -48,15 +42,13 @@ function RecordDetails({
   liveMatchup,
   onSelectMatchup,
   ownScheduleRecord,
-  medianRecord,
+  shownScheduleRecord,
+  shownScheduleProjection,
   weeklyMedians,
   scheduleRange,
   activeTile,
   onSelectTile
 }: RecordDetailsProps) {
-  const shownScheduleRecord = addRecords(getRecord(matchups), medianRecord);
-  const projectedPoints = getTotalProjection(getPlayedMatchups(matchups));
-
   return (
     <>
       <div className="record-row">
@@ -81,7 +73,7 @@ function RecordDetails({
           <dl className="season-stats">
             <Stat label="PF" value={formatPoints(shownScheduleRecord.pointsFor)} />
             <Stat label="PA" value={formatPoints(shownScheduleRecord.pointsAgainst)} />
-            {projectedPoints !== null && <Stat label="PROJ" value={formatPoints(projectedPoints)} />}
+            {shownScheduleProjection !== null && <Stat label="PROJ" value={formatPoints(shownScheduleProjection)} />}
           </dl>
         }
       />

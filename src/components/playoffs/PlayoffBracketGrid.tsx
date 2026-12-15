@@ -1,4 +1,5 @@
 import { PlayoffBracket } from '../../domain/playoffs';
+import { useScrollMirroredOnChange } from '../../hooks/useScrollMirroredOnChange';
 import { BracketDisplay } from './bracketDisplay';
 import { getBracketColumns } from './bracketGrid';
 import { ChampionColumn } from './ChampionColumn';
@@ -15,9 +16,10 @@ export function PlayoffBracketGrid({ bracket, display }: PlayoffBracketGridProps
   const { isToiletBowl } = display;
   const lastRound = Math.max(...bracket.rounds.map(round => round.round));
   const columns = getBracketColumns(bracket.rounds.length, isToiletBowl);
+  const { scrollRef, rememberScrollProgress } = useScrollMirroredOnChange<HTMLDivElement>(isToiletBowl);
 
   return (
-    <div className="playoff-scroll">
+    <div className="playoff-scroll" ref={scrollRef} onScroll={rememberScrollProgress}>
       <div className="playoff-grid" style={{ gridTemplateColumns: columns.template }}>
         {bracket.rounds.map((round, index) => (
           <RoundColumn

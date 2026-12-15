@@ -67,6 +67,7 @@ export interface PlayerInfo {
   positions: string[];
   nflTeam: string | null;
   espnId: string | null;
+  injuryStatus: string | null;
 }
 
 export type PlayerDirectory = Map<PlayerId, PlayerInfo>;
@@ -84,7 +85,21 @@ export type WeeklyPoints = Map<number, Map<UserId, number>>;
 
 export type WeeklyInjuries = Map<number, ReadonlySet<PlayerId>>;
 
+export type NflGamePhase = 'notStarted' | 'inProgress' | 'final';
+
+export interface NflGameClock {
+  phase: NflGamePhase;
+  period: number;
+  secondsLeftInPeriod: number;
+}
+
+export type RemainingGameShare = (nflTeam: string) => number;
+
+export type ByeWeekCheck = (nflTeam: string) => boolean;
+
 export type PlayoffRoundType = 'one-week' | 'two-week-final' | 'two-week';
+
+export type PlayoffPairing = 'fixed' | 'reseeded';
 
 export type BracketSource =
   | { kind: 'seed'; rosterId: RosterId }
@@ -107,6 +122,7 @@ export interface LeagueRules {
   startWeek: number;
   regularSeasonEnd: number | null;
   playoffRoundType: PlayoffRoundType;
+  playoffPairing: PlayoffPairing;
   playoffTeamCount: number | null;
   isBestBall: boolean;
   hasMedianGame: boolean;
@@ -146,6 +162,7 @@ export interface Season {
   completedWeeklyPoints: WeeklyPoints;
   lastRegularSeasonWeek: number;
   playoffRoundType: PlayoffRoundType;
+  playoffPairing: PlayoffPairing;
   playoffTeamCount: number | null;
   hasMedianGame: boolean;
   hasHeadToHead: boolean;

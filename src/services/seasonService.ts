@@ -89,6 +89,7 @@ function toSeason(leagueId: string, data: SeasonData): Season {
     completedWeeklyPoints: toWeeklyPoints(rosterOwners, matchupDtosByWeek, lastCompletedWeek),
     lastRegularSeasonWeek,
     playoffRoundType: rules.playoffRoundType,
+    playoffPairing: rules.playoffPairing,
     playoffTeamCount: rules.playoffTeamCount,
     hasMedianGame: rules.hasMedianGame,
     hasHeadToHead: hasHeadToHead(matchupDtosByWeek),

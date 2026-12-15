@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTeamSelectionContext } from '../../context/teamSelectionContext';
 import { BracketKind, PlayoffSeeding } from '../../domain/playoffs';
+import { ForecastSources } from '../../domain/scoreForecast';
 import { usePlayoffs } from '../../hooks/usePlayoffs';
 import { Matchup, Season } from '../../types/models';
 import { Panel } from '../common/Panel';
@@ -9,6 +10,7 @@ import { BracketDisplay } from './bracketDisplay';
 import { BracketNavigator } from './BracketNavigator';
 import { PlayoffBracketGrid } from './PlayoffBracketGrid';
 import { getPlayoffPanelHint, getPlayoffPanelTitle } from './playoffLabels';
+import { getOddsStage } from './playoffOddsColumns';
 import { PlayoffOddsTable } from './PlayoffOddsTable';
 import './PlayoffPanel.css';
 
@@ -20,13 +22,15 @@ const SEEDINGS: Segment<PlayoffSeeding>[] = [
 interface PlayoffPanelProps {
   season: Season;
   liveMatchups: Matchup[];
+  forecastSources: ForecastSources;
 }
 
-export function PlayoffPanel({ season, liveMatchups }: PlayoffPanelProps) {
+export function PlayoffPanel({ season, liveMatchups, forecastSources }: PlayoffPanelProps) {
   const { selectedUserId } = useTeamSelectionContext();
   const [seeding, setSeeding] = useState<PlayoffSeeding>('real');
   const [requestedKind, setRequestedKind] = useState<BracketKind>('winners');
-  const { bracket, kind, hasToiletBowl, mode, odds, confirmedOutcomes } = usePlayoffs({ season, liveMatchups, seeding, requestedKind });
+  const { bracket, kind, hasToiletBowl, mode, odds, confirmedOutcomes } =
+    usePlayoffs({ season, liveMatchups, forecastSources, seeding, requestedKind });
 
   if (!bracket) return null;
 
@@ -47,7 +51,7 @@ export function PlayoffPanel({ season, liveMatchups }: PlayoffPanelProps) {
       <div className="playoff-panel-body">
         {hasToiletBowl && <BracketNavigator kind={kind} onChange={setRequestedKind} />}
         <PlayoffBracketGrid bracket={bracket} display={display} />
-        {odds && odds.length > 0 && <PlayoffOddsTable odds={odds} confirmedOutcomes={confirmedOutcomes} />}
+        {odds && odds.length > 0 && <PlayoffOddsTable odds={odds} stage={getOddsStage(mode)} confirmedOutcomes={confirmedOutcomes} />}
       </div>
     </Panel>
   );

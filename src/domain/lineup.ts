@@ -81,7 +81,7 @@ export function getStartingPositions(rosterPositions: string[]): string[] {
 function getLockedStarters(startingSlots: StartingSlot[], starters: PlayerId[]): PlayerId[] {
   return startingSlots.flatMap((slot, i) => {
     const starter = starters[i];
-    return slot === null && starter && starter !== EMPTY_SLOT_PLAYER_ID ? [starter] : [];
+    return slot === null && starter && !isEmptyPlayerId(starter) ? [starter] : [];
   });
 }
 
@@ -110,7 +110,15 @@ export function getBestLineup(startingSlots: StartingSlot[], roster: TeamRoster,
 }
 
 export function isEmptySlot(lineupPlayer: LineupPlayer): boolean {
-  return lineupPlayer.id === EMPTY_SLOT_PLAYER_ID;
+  return isEmptyPlayerId(lineupPlayer.id);
+}
+
+function isEmptyPlayerId(id: PlayerId): boolean {
+  return id === EMPTY_SLOT_PLAYER_ID;
+}
+
+export function getFilledStarters(starters: PlayerId[]): PlayerId[] {
+  return starters.filter(id => !isEmptyPlayerId(id));
 }
 
 function toEmptySlot(slot: string | null): LineupPlayer {

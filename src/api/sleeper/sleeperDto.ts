@@ -16,6 +16,7 @@ export interface PlayerDto {
   last_name?: string | null;
   team?: string | null;
   espn_id?: string | number | null;
+  injury_status?: string | null;
 }
 
 export interface LeagueMemberDto {
@@ -45,6 +46,7 @@ export interface LeagueDto {
   settings?: {
     playoff_week_start?: number;
     playoff_round_type?: number;
+    playoff_seed_type?: number;
     playoff_teams?: number;
     start_week?: number;
     league_average_match?: number;

@@ -1,3 +1,4 @@
+import { useLineupPlayerStatusContext } from '../../context/lineupPlayerStatusContext';
 import { getLineupAdvice, getSlotAbbreviation, isEmptySlot, LineupAdvice, LineupPlayer } from '../../domain/lineup';
 import { PlayerId } from '../../types/models';
 import { formatPoints, MISSING_VALUE } from '../../utils/format';
@@ -13,20 +14,17 @@ export interface LineupRow {
 interface LineupSectionProps {
   title: string;
   rows: LineupRow[];
-  showNflTeams: boolean;
   injuredPlayerIds?: ReadonlySet<PlayerId> | null;
 }
 
 interface PlayerCellProps {
   lineupPlayer: LineupPlayer | null;
   side: Side;
-  showNflTeam: boolean;
   injuredPlayerIds: ReadonlySet<PlayerId> | null;
 }
 
 interface PlayerIdentityProps {
   lineupPlayer: LineupPlayer;
-  showNflTeam: boolean;
   isInjured: boolean;
 }
 
@@ -35,16 +33,16 @@ const ADVICE_LABELS: Record<LineupAdvice, string> = {
   start: 'Should start'
 };
 
-export function LineupSection({ title, rows, showNflTeams, injuredPlayerIds = null }: LineupSectionProps) {
+export function LineupSection({ title, rows, injuredPlayerIds = null }: LineupSectionProps) {
   return (
     <section className="lineup-section">
       <h3 className="section-title lineup-section-title">{title}</h3>
       <div className="h2h-lineup">
         {rows.map((row, i) => (
           <div className="h2h-row h2h-player-row" key={`${row.left?.id}-${row.right?.id}-${i}`}>
-            <PlayerCell lineupPlayer={row.left} side="left" showNflTeam={showNflTeams} injuredPlayerIds={injuredPlayerIds} />
+            <PlayerCell lineupPlayer={row.left} side="left" injuredPlayerIds={injuredPlayerIds} />
             <SlotBadge slot={row.slot} />
-            <PlayerCell lineupPlayer={row.right} side="right" showNflTeam={showNflTeams} injuredPlayerIds={injuredPlayerIds} />
+            <PlayerCell lineupPlayer={row.right} side="right" injuredPlayerIds={injuredPlayerIds} />
           </div>
         ))}
       </div>
@@ -52,7 +50,7 @@ export function LineupSection({ title, rows, showNflTeams, injuredPlayerIds = nu
   );
 }
 
-function PlayerCell({ lineupPlayer, side, showNflTeam, injuredPlayerIds }: PlayerCellProps) {
+function PlayerCell({ lineupPlayer, side, injuredPlayerIds }: PlayerCellProps) {
   if (!lineupPlayer) return <div className={`h2h-player ${side}`} />;
 
   return (
@@ -62,7 +60,6 @@ function PlayerCell({ lineupPlayer, side, showNflTeam, injuredPlayerIds }: Playe
         : (
           <PlayerIdentity
             lineupPlayer={lineupPlayer}
-            showNflTeam={showNflTeam}
             isInjured={injuredPlayerIds?.has(lineupPlayer.id) ?? false}
           />
         )}
@@ -85,9 +82,11 @@ function EmptySlotIdentity() {
   );
 }
 
-function PlayerIdentity({ lineupPlayer, showNflTeam, isInjured }: PlayerIdentityProps) {
+function PlayerIdentity({ lineupPlayer, isInjured }: PlayerIdentityProps) {
   const { id, player } = lineupPlayer;
-  const nflTeam = showNflTeam && player?.nflTeam ? ` · ${player.nflTeam}` : '';
+  const { showNflTeams, isOnBye: isPlayerOnBye } = useLineupPlayerStatusContext();
+  const isOnBye = isPlayerOnBye(player);
+  const nflTeam = showNflTeams && player?.nflTeam ? ` · ${player.nflTeam}` : '';
 
   return (
     <span className="lineup-player-info">
@@ -96,8 +95,9 @@ function PlayerIdentity({ lineupPlayer, showNflTeam, isInjured }: PlayerIdentity
         <span className="lineup-player-name">{player?.name ?? `Player ${id}`}</span>
         <span className="lineup-player-meta">
           {player && <span className="lineup-player-meta-text">{player.positions.join('/')}{nflTeam}</span>}
+          {isOnBye && <span className="lineup-player-bye" title="Bye week: no NFL game this week">Bye</span>}
           {isInjured && <InjuredBadge />}
-          <AdviceBadge lineupPlayer={lineupPlayer} />
+          <AdviceBadge lineupPlayer={lineupPlayer} isOnBye={isOnBye} />
         </span>
       </span>
     </span>
@@ -116,7 +116,8 @@ function InjuredBadge() {
   );
 }
 
-function AdviceBadge({ lineupPlayer }: { lineupPlayer: LineupPlayer }) {
+function AdviceBadge({ lineupPlayer, isOnBye }: { lineupPlayer: LineupPlayer; isOnBye: boolean }) {
   const advice = getLineupAdvice(lineupPlayer);
-  return advice && <span className={`lineup-tag-badge ${advice}`}>{ADVICE_LABELS[advice]}</span>;
+  const isPointlessToStart = advice === 'start' && isOnBye;
+  return advice && !isPointlessToStart && <span className={`lineup-tag-badge ${advice}`}>{ADVICE_LABELS[advice]}</span>;
 }

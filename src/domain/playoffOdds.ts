@@ -1,14 +1,12 @@
-import { CHAMPIONSHIP_PLACE } from '../constants/playoffs';
-import { BracketMatchSpec, BracketSource, PlayoffRoundType, RosterId, Season, User } from '../types/models';
+import { BracketMatchSpec, PlayoffPairing, PlayoffRoundType, RosterId, Season, User } from '../types/models';
 import { groupBy, range } from '../utils/collections';
-import { drawNormal, Random } from '../utils/random';
-import { getSeedRosterIds, sortRosterIdsByStandings } from './bracketSeeding';
-import { getRoundLength, PlayoffSeeding } from './playoffs';
+import { Random } from '../utils/random';
+import { findFinal, getLastRound, isFirstAdvancing, isOnChampionshipPath, playBracket, toOutcome } from './bracketPlay';
+import { getByeRosterIds, getSeedRosterIds, sortRosterIdsByStandings } from './bracketSeeding';
+import { getRoundWeeks, PlayoffSeeding } from './playoffs';
 import { buildBracket } from './projectedBracket';
-import { getTeamScoringModels } from './scoringModel';
-import { DrawTeamScore, getStartingStandings, getWeekScorer, simulateStandings } from './simulatedStandings';
-
-const FIRST_ROUND = 1;
+import { createTeamScoreDrawer, ForecastTeamScore } from './scoreForecast';
+import { getStartingStandings, getWeekScorer, simulateStandings } from './simulatedStandings';
 
 export interface PlayoffOdds {
   user: User;
@@ -26,6 +24,7 @@ export interface PlayoffOdds {
 interface PlayoffOddsInputs {
   season: Season;
   seeding: PlayoffSeeding;
+  forecastScore: ForecastTeamScore;
   runCount: number;
   random: Random;
 }
@@ -41,35 +40,39 @@ interface Tally {
   seedCounts: number[];
 }
 
+interface PlayoffFormat {
+  firstPlayoffWeek: number;
+  roundType: PlayoffRoundType;
+  pairing: PlayoffPairing;
+}
+
 interface ToiletBowlSeeds {
   all: Set<number>;
   byes: Set<number>;
 }
 
-export function simulatePlayoffOdds({ season, seeding, runCount, random }: PlayoffOddsInputs): PlayoffOdds[] {
-  const { rosterOwners, playoffTeamCount, completedMatchups, upcomingMatchups, hasMedianGame, playoffRoundType } = season;
+export function simulatePlayoffOdds({ season, seeding, forecastScore, runCount, random }: PlayoffOddsInputs): PlayoffOdds[] {
+  const { rosterOwners, playoffTeamCount, upcomingMatchups, hasMedianGame, playoffRoundType, playoffPairing, lastRegularSeasonWeek } = season;
   if (playoffTeamCount === null || runCount <= 0) return [];
 
   const rosterIds = [...rosterOwners.keys()];
-  const models = getTeamScoringModels(completedMatchups, [...rosterOwners.values()].map(user => user.id));
-  const drawTeamScore: DrawTeamScore = userId => {
-    const model = models.get(userId)!;
-    return Math.max(0, drawNormal(random, model.mean, model.spread));
-  };
-  const drawRosterScore = (rosterId: RosterId) => drawTeamScore(rosterOwners.get(rosterId)!.id);
+  const drawTeamScore = createTeamScoreDrawer(forecastScore, random);
+  const drawRosterScore = (rosterId: RosterId, week: number) => drawTeamScore(rosterOwners.get(rosterId)!.id, week);
+  const playoffFormat: PlayoffFormat = { firstPlayoffWeek: lastRegularSeasonWeek + 1, roundType: playoffRoundType, pairing: playoffPairing };
 
   const startingStandings = getStartingStandings(season, seeding);
   const scoreWeek = getWeekScorer(seeding, hasMedianGame);
   const remainingWeeks = [...groupBy(upcomingMatchups, m => m.week).values()];
   const seedBracket = buildBracket(range(1, Math.min(playoffTeamCount, rosterIds.length)));
-  const byeSeeds = getByeSeeds(seedBracket);
+  const championshipPath = seedBracket.filter(isOnChampionshipPath);
+  const byeSeeds = getByeRosterIds(seedBracket);
   const toiletBowlSeeds = getToiletBowlSeeds(rosterIds.length, playoffTeamCount);
   const tallies = new Map(rosterIds.map(rosterId => [rosterId, createTally(rosterIds.length)]));
 
   for (let run = 0; run < runCount; run++) {
     const standings = simulateStandings(startingStandings, remainingWeeks, drawTeamScore, scoreWeek);
     const rosterIdsBestFirst = sortRosterIdsByStandings(rosterIds, rosterOwners, standings);
-    const champion = simulateChampion(seedBracket, rosterIdsBestFirst, playoffRoundType, drawRosterScore);
+    const champion = simulateChampion(championshipPath, rosterIdsBestFirst, playoffFormat, drawRosterScore);
 
     rosterIdsBestFirst.forEach((rosterId, index) => {
       const tally = tallies.get(rosterId)!;
@@ -103,51 +106,39 @@ function createTally(teamCount: number): Tally {
   };
 }
 
-function getByeSeeds(specs: BracketMatchSpec[]): Set<number> {
-  return new Set(getSeedRosterIds(specs.filter(spec => spec.round > FIRST_ROUND)));
-}
-
 function getToiletBowlSeeds(teamCount: number, playoffTeamCount: number): ToiletBowlSeeds {
   const toiletBowlBracket = buildBracket(range(1, teamCount - playoffTeamCount));
   const toOverallSeeds = (toiletBowlSeeds: Iterable<number>) => new Set([...toiletBowlSeeds].map(seed => teamCount + 1 - seed));
   return {
     all: toOverallSeeds(getSeedRosterIds(toiletBowlBracket)),
-    byes: toOverallSeeds(getByeSeeds(toiletBowlBracket))
+    byes: toOverallSeeds(getByeRosterIds(toiletBowlBracket))
   };
 }
 
 function simulateChampion(
-  seedBracket: BracketMatchSpec[],
+  championshipPath: BracketMatchSpec[],
   rosterIdsBestFirst: RosterId[],
-  roundType: PlayoffRoundType,
-  drawRosterScore: (rosterId: RosterId) => number
+  { firstPlayoffWeek, roundType, pairing }: PlayoffFormat,
+  drawRosterScore: (rosterId: RosterId, week: number) => number
 ): RosterId | null {
-  const lastRound = Math.max(...seedBracket.map(spec => spec.round));
-  const results = new Map<number, { winner: number; loser: number }>();
+  const lastRound = getLastRound(championshipPath);
+  const drawRoundScore = (seed: number, weeks: number[]) =>
+    weeks.reduce((total, week) => total + drawRosterScore(rosterIdsBestFirst[seed - 1], week), 0);
 
-  const resolveSeed = (source: BracketSource | null): number | null => {
-    if (!source) return null;
-    if (source.kind === 'seed') return source.rosterId;
-    const result = results.get(source.matchId);
-    if (!result) return null;
-    return source.kind === 'winner' ? result.winner : result.loser;
-  };
-  const drawRoundScore = (seed: number, weekCount: number) =>
-    range(1, weekCount).reduce(total => total + drawRosterScore(rosterIdsBestFirst[seed - 1]), 0);
+  const outcomes = playBracket(championshipPath, {
+    pairing,
+    toEntrant: seed => seed,
+    getSeed: seed => seed,
+    playMatch: (spec, [seedA, seedB]) => {
+      const weeks = getRoundWeeks(spec.round, lastRound, firstPlayoffWeek, roundType);
+      const points: [number, number] = [drawRoundScore(seedA, weeks), drawRoundScore(seedB, weeks)];
+      return toOutcome([seedA, seedB], isFirstAdvancing(points, seedA < seedB, false));
+    }
+  });
 
-  for (const spec of seedBracket) {
-    const [seedA, seedB] = spec.sources.map(resolveSeed);
-    if (seedA === null || seedB === null) continue;
-    const weekCount = getRoundLength(spec.round, lastRound, roundType);
-    const pointsA = drawRoundScore(seedA, weekCount);
-    const pointsB = drawRoundScore(seedB, weekCount);
-    const isAWinner = pointsA !== pointsB ? pointsA > pointsB : seedA < seedB;
-    const result = isAWinner ? { winner: seedA, loser: seedB } : { winner: seedB, loser: seedA };
-    results.set(spec.id, result);
-    if (spec.place === CHAMPIONSHIP_PLACE) return rosterIdsBestFirst[result.winner - 1];
-  }
-
-  return null;
+  const final = findFinal(championshipPath);
+  const championSeed = final && outcomes.get(final.id)?.winner;
+  return championSeed ? rosterIdsBestFirst[championSeed - 1] : null;
 }
 
 function toPlayoffOdds(rosterId: RosterId, user: User, tally: Tally, runCount: number): PlayoffOdds {

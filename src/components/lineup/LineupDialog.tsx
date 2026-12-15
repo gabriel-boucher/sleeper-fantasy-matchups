@@ -2,8 +2,9 @@ import { KeyboardEvent } from 'react';
 import { BENCH_SLOT, LineupPlayer } from '../../domain/lineup';
 import { getResult } from '../../domain/matchups';
 import { getTeamName } from '../../domain/teams';
+import { useLineupPlayerStatusContext } from '../../context/lineupPlayerStatusContext';
 import { useWeekLineup } from '../../hooks/useWeekLineup';
-import { BestLineupContext, Matchup, PlayerDirectory, PlayerId } from '../../types/models';
+import { BestLineupContext, Matchup, PlayerDirectory } from '../../types/models';
 import { CloseButton } from '../common/CloseButton';
 import { Modal } from '../common/Modal';
 import { WeekNavigator } from '../common/WeekNavigator';
@@ -21,8 +22,6 @@ interface LineupDialogProps {
   slotNames: string[];
   bestLineupContext: BestLineupContext | null;
   players: PlayerDirectory | null;
-  injuredStarterIds: ReadonlySet<PlayerId> | null;
-  showNflTeams: boolean;
   onClose: () => void;
 }
 
@@ -34,9 +33,10 @@ function pairSideBySide(left: LineupPlayer[], right: LineupPlayer[], getSlot: (i
   }));
 }
 
-export function LineupDialog({ matchup, isLive, median, weeks, onWeekChange, slotNames, bestLineupContext, players, injuredStarterIds, showNflTeams, onClose }: LineupDialogProps) {
+export function LineupDialog({ matchup, isLive, median, weeks, onWeekChange, slotNames, bestLineupContext, players, onClose }: LineupDialogProps) {
   const { week, team, opponent } = matchup;
   const result = getResult(matchup);
+  const { injuredStarterIds } = useLineupPlayerStatusContext();
   const teamLineup = useWeekLineup(team, slotNames, bestLineupContext, players);
   const opponentLineup = useWeekLineup(opponent, slotNames, bestLineupContext, players);
 
@@ -83,9 +83,9 @@ export function LineupDialog({ matchup, isLive, median, weeks, onWeekChange, slo
         />
 
         {starterRows.length > 0 && (
-          <LineupSection title="Starters" rows={starterRows} showNflTeams={showNflTeams} injuredPlayerIds={injuredStarterIds} />
+          <LineupSection title="Starters" rows={starterRows} injuredPlayerIds={injuredStarterIds} />
         )}
-        {benchRows.length > 0 && <LineupSection title="Bench" rows={benchRows} showNflTeams={showNflTeams} />}
+        {benchRows.length > 0 && <LineupSection title="Bench" rows={benchRows} />}
       </div>
     </Modal>
   );

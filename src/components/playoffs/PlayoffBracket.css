@@ -5,8 +5,6 @@
 .playoff-scroll {
   position: relative;
   overflow-x: auto;
-  margin: 0 calc(-1 * var(--panel-padding));
-  padding: 0 var(--panel-padding);
 }
 
 .playoff-grid {
@@ -49,6 +47,11 @@
   color: var(--text-subtle);
 }
 
+.playoff-round-title.is-live,
+.playoff-round-title.is-live .playoff-round-weeks {
+  color: var(--flag);
+}
+
 .playoff-match-wrap {
   display: flex;
   flex-direction: column;
@@ -59,10 +62,6 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--text-subtle);
-}
-
-.playoff-live {
-  align-self: flex-start;
 }
 
 .playoff-match {

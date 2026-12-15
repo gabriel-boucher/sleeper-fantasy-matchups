@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { getMatchupsFor, getMedianRecord, getPlayedMatchups, getRecord, getWeeklyMedians } from '../domain/matchups';
+import { getTotalProjection } from '../domain/projections';
 import { addRecords, createEmptyRecord, getGamesPlayed } from '../domain/records';
 import { getMatchupsOnSchedule, getRecordsOnAllSchedulesBestFirst, getScheduleRange, ScheduleRange } from '../domain/schedules';
 import { Matchup, Season, TeamRecord, UserId } from '../types/models';
@@ -8,7 +9,8 @@ export interface TeamSeasonState {
   matchups: Matchup[];
   liveMatchup: Matchup | null;
   weeksWithMatchupCard: number[];
-  medianRecord: TeamRecord;
+  shownScheduleRecord: TeamRecord;
+  shownScheduleProjection: number | null;
   weeklyMedians: Map<number, number>;
   ownScheduleRecord: TeamRecord;
   recordsByScheduleOwner: Map<UserId, TeamRecord>;
@@ -25,10 +27,12 @@ interface TeamSeasonOptions {
 export function useTeamSeason({ season, liveMatchups, userId, scheduleOwnerId }: TeamSeasonOptions): TeamSeasonState {
   const { completedMatchups, teamUsers, lastRegularSeasonWeek, hasMedianGame } = season;
 
-  const matchups = useMemo(
+  const countedScheduleMatchups = useMemo(
     () => (userId ? getMatchupsOnSchedule(completedMatchups, userId, scheduleOwnerId) : []),
     [completedMatchups, userId, scheduleOwnerId]
   );
+
+  const matchups = useMemo(() => countedScheduleMatchups.filter(m => m.isFinal), [countedScheduleMatchups]);
 
   const liveMatchup = useMemo(
     () => (userId ? getMatchupsOnSchedule(liveMatchups, userId, scheduleOwnerId)[0] ?? null : null),
@@ -52,6 +56,16 @@ export function useTeamSeason({ season, liveMatchups, userId, scheduleOwnerId }:
     [hasMedianGame, completedMatchups, liveMatchups, lastRegularSeasonWeek]
   );
 
+  const shownScheduleRecord = useMemo(
+    () => addRecords(getRecord(countedScheduleMatchups), medianRecord),
+    [countedScheduleMatchups, medianRecord]
+  );
+
+  const shownScheduleProjection = useMemo(
+    () => getTotalProjection(getPlayedMatchups(countedScheduleMatchups)),
+    [countedScheduleMatchups]
+  );
+
   const ownScheduleRecord = useMemo(
     () => addRecords(getRecord(getMatchupsFor(completedMatchups, userId)), medianRecord),
     [completedMatchups, userId, medianRecord]
@@ -72,7 +86,8 @@ export function useTeamSeason({ season, liveMatchups, userId, scheduleOwnerId }:
     matchups,
     liveMatchup,
     weeksWithMatchupCard,
-    medianRecord,
+    shownScheduleRecord,
+    shownScheduleProjection,
     weeklyMedians,
     ownScheduleRecord,
     recordsByScheduleOwner,

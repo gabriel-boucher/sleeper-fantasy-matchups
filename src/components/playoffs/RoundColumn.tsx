@@ -23,11 +23,13 @@ interface ByeCellProps {
 export function RoundColumn({ round, name, column, byes, rowCount, display }: RoundColumnProps) {
   const bracketMatches = round.matches.filter(match => match.rows !== null);
   const placementMatches = round.matches.filter(match => match.rows === null);
+  const isLive = round.matches.some(match => match.isLive);
 
   return (
     <>
-      <h3 className="playoff-round-title" style={getHeaderCell(column)}>
+      <h3 className={`playoff-round-title${isLive ? ' is-live' : ''}`} style={getHeaderCell(column)}>
         {name} <span className="playoff-round-weeks">{formatWeekSpan(round.weeks)}</span>
+        {isLive && <span className="visually-hidden">(live)</span>}
       </h3>
       {byes.map(bye => <ByeCell key={bye.team.user.id} bye={bye} column={column} display={display} />)}
       {bracketMatches.map(match => (

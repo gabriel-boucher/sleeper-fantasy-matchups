@@ -34,7 +34,6 @@ export function MatchCard({ match, display }: MatchCardProps) {
   return (
     <div className="playoff-match-wrap">
       {placeLabel && <span className="playoff-place">{placeLabel}</span>}
-      {match.isLive && <span className="live-chip playoff-live">Live</span>}
       <div className="playoff-match">
         {match.teams.map((team, index) => (
           <MatchRow key={index} team={team} result={getResult(index)} display={display} />
