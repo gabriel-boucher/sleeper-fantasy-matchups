@@ -1,24 +1,18 @@
 import { getLastScheduledWeek, hasHeadToHead, toLeagueRules } from '../api/sleeper/leagueFormat';
+import { toMatchups, toWeeklyPoints, toWeeklyRosters } from '../api/sleeper/matchupMappers';
 import { getLeague, getLeagueMembers, getMatchups, getNflState, getRosters } from '../api/sleeper/sleeperApi';
 import { LeagueDto, LeagueMemberDto, MatchupDtosByWeek, NflStateDto, RosterDto } from '../api/sleeper/sleeperDto';
-import {
-  toMatchups,
-  toOfficialStandings,
-  toRosterOwners,
-  toTeamIdsByManagerId,
-  toTeamUsers,
-  toUser,
-  toWeeklyPoints,
-  toWeeklyRosters
-} from '../api/sleeper/sleeperMappers';
+import { toOfficialStandings, toRosterOwners, toTeamIdsByManagerId, toTeamUsers, toUser } from '../api/sleeper/sleeperMappers';
 import { LEAGUE_DATA_CACHE_DURATION_MS } from '../constants/cache';
 import { DEFAULT_WEEK_COUNT, FIRST_WEEK } from '../constants/weeks';
 import { getStartingPositions, getStartingSlotNames, getStartingSlots } from '../domain/lineup';
+import { getByeResults } from '../domain/playoffByes';
 import { getLastCompletedWeek, getLiveWeek, getWeekCount, isCurrentSeason } from '../domain/seasonProgress';
-import { BestLineupContext, LeagueRules, LeagueSettings, Matchup, PlayerDirectory, ProjectionSettings, Season } from '../types/models';
+import { BestLineupContext, Brackets, LeagueRules, LeagueSettings, Matchup, PlayerDirectory, ProjectionSettings, Season } from '../types/models';
 import { range } from '../utils/collections';
 import { withExpiringCache } from '../utils/expiringCache';
 import { loadPlayerDirectory } from './playerService';
+import { loadBrackets, NO_BRACKETS } from './playoffService';
 import { rescoreLiveMatchups } from './statsService';
 
 interface SeasonData {
@@ -29,6 +23,7 @@ interface SeasonData {
   memberDtos: LeagueMemberDto[];
   rosterDtos: RosterDto[];
   matchupDtosByWeek: MatchupDtosByWeek;
+  brackets: Brackets;
   players: PlayerDirectory | null;
 }
 
@@ -38,18 +33,19 @@ export async function loadLiveMatchups(season: Season): Promise<Matchup[]> {
   if (season.liveWeek === null) return [];
   const liveWeek = season.liveWeek;
   const matchupDtos = await getMatchups(season.leagueId, liveWeek);
-  const matchups = toMatchups(season.rosterOwners, matchupDtos, { week: liveWeek, isFinal: false }, season.bestLineupContext);
+  const matchups = toMatchups(matchupDtos, { week: liveWeek, isFinal: false }, season);
   return rescoreLiveMatchups(season, liveWeek, matchups);
 }
 
 async function fetchSeason(leagueId: string): Promise<Season> {
-  const [leagueDto, nflState, memberDtos, rosterDtos, defaultWeeks, players] = await Promise.all([
+  const [leagueDto, nflState, memberDtos, rosterDtos, defaultWeeks, players, brackets] = await Promise.all([
     getLeague(leagueId),
     getNflState(),
     getLeagueMembers(leagueId),
     getRosters(leagueId),
     fetchMatchupWeeks(leagueId, range(FIRST_WEEK, DEFAULT_WEEK_COUNT)),
-    loadPlayerDirectory().catch(() => null)
+    loadPlayerDirectory().catch(() => null),
+    loadBrackets(leagueId).catch(() => NO_BRACKETS)
   ]);
   if (!leagueDto) throw new Error('This season no longer exists on Sleeper');
 
@@ -58,7 +54,7 @@ async function fetchSeason(leagueId: string): Promise<Season> {
   const extraWeeks = await fetchMatchupWeeks(leagueId, range(DEFAULT_WEEK_COUNT + 1, weekCount));
   const matchupDtosByWeek = new Map([...defaultWeeks, ...extraWeeks].filter(([week]) => week >= rules.startWeek));
 
-  return toSeason(leagueId, { leagueDto, rules, nflState, weekCount, memberDtos, rosterDtos, matchupDtosByWeek, players });
+  return toSeason(leagueId, { leagueDto, rules, nflState, weekCount, memberDtos, rosterDtos, matchupDtosByWeek, brackets, players });
 }
 
 async function fetchMatchupWeeks(leagueId: string, weeks: number[]): Promise<MatchupDtosByWeek> {
@@ -66,7 +62,7 @@ async function fetchMatchupWeeks(leagueId: string, weeks: number[]): Promise<Mat
 }
 
 function toSeason(leagueId: string, data: SeasonData): Season {
-  const { leagueDto, rules, nflState, weekCount, memberDtos, rosterDtos, matchupDtosByWeek, players } = data;
+  const { leagueDto, rules, nflState, weekCount, memberDtos, rosterDtos, matchupDtosByWeek, brackets, players } = data;
   const members = memberDtos.map(toUser);
   const rosterOwners = toRosterOwners(rosterDtos, members);
   const rosterPositions = leagueDto.roster_positions ?? [];
@@ -74,10 +70,15 @@ function toSeason(leagueId: string, data: SeasonData): Season {
   const lastCompletedWeek = getLastCompletedWeek(leagueDto.season, nflState, weekCount);
   const liveWeek = getLiveWeek(leagueDto.season, nflState, weekCount);
   const defaultSettings: LeagueSettings = { scoring: leagueDto.scoring_settings ?? {}, hasMedianGame: rules.hasMedianGame };
-  const matchups = [...matchupDtosByWeek].flatMap(([week, matchupDtos]) =>
-    toMatchups(rosterOwners, matchupDtos, { week, isFinal: week <= lastCompletedWeek }, bestLineupContext)
-  );
   const lastRegularSeasonWeek = rules.regularSeasonEnd ?? getLastScheduledWeek(matchupDtosByWeek) ?? weekCount;
+  const byeResults = getByeResults(brackets, {
+    firstPlayoffWeek: lastRegularSeasonWeek + 1,
+    roundType: rules.playoffRoundType,
+    losersBracketType: rules.losersBracketType
+  });
+  const matchups = [...matchupDtosByWeek].flatMap(([week, matchupDtos]) =>
+    toMatchups(matchupDtos, { week, isFinal: week <= lastCompletedWeek }, { rosterOwners, bestLineupContext, byeResults })
+  );
 
   return {
     leagueId,
@@ -91,6 +92,7 @@ function toSeason(leagueId: string, data: SeasonData): Season {
     playoffRoundType: rules.playoffRoundType,
     playoffPairing: rules.playoffPairing,
     playoffTeamCount: rules.playoffTeamCount,
+    byeResults,
     hasMedianGame: rules.hasMedianGame,
     hasHeadToHead: hasHeadToHead(matchupDtosByWeek),
     officialStandings: toOfficialStandings(rosterDtos, rosterOwners),

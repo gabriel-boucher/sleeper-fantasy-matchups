@@ -2,6 +2,7 @@ import { FIRST_WEEK } from '../constants/weeks';
 import { Matchup, Season, TeamRecord, UserId } from '../types/models';
 import { getMedian } from '../utils/math';
 import { getAllPlayLeaderboard } from './leaderboard';
+import { isHeadToHead } from './matchups';
 import { PlayoffSeeding } from './playoffs';
 import { addAllPlayResults, addGame, addResult, copyStandings, createEmptyRecord, getGameResult } from './records';
 import { DrawTeamScore } from './scoreForecast';
@@ -45,10 +46,11 @@ function getOrCreateRecord(standings: Map<UserId, TeamRecord>, userId: UserId): 
 
 function scoreHeadToHeadWeek(standings: Map<UserId, TeamRecord>, { matchups, scores }: SimulatedWeek, hasMedianGame: boolean): void {
   const median = hasMedianGame ? getMedian([...scores.values()]) : null;
-  matchups.forEach(({ team, opponent }) => {
-    const record = getOrCreateRecord(standings, team.user.id);
-    const points = scores.get(team.user.id)!;
-    addGame(record, points, scores.get(opponent.user.id)!);
+  matchups.forEach(matchup => {
+    const record = getOrCreateRecord(standings, matchup.team.user.id);
+    const points = scores.get(matchup.team.user.id)!;
+    if (isHeadToHead(matchup)) addGame(record, points, scores.get(matchup.opponent.user.id)!);
+    else addResult(record, matchup.byeResult);
     if (median !== null) addResult(record, getGameResult(points, median));
   });
 }

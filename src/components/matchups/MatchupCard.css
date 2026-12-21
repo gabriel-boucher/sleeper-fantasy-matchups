@@ -89,6 +89,11 @@
   color: var(--text-muted);
 }
 
+.matchup-bye {
+  font-style: italic;
+  color: var(--text-subtle);
+}
+
 .matchup-team.winner {
   color: var(--text);
   font-weight: 600;

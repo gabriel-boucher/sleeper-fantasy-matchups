@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTeamSelectionContext } from '../../context/teamSelectionContext';
+import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
 import { BracketKind, PlayoffSeeding } from '../../domain/playoffs';
 import { ForecastSources } from '../../domain/scoreForecast';
 import { usePlayoffs } from '../../hooks/usePlayoffs';
@@ -26,25 +26,25 @@ interface PlayoffPanelProps {
 }
 
 export function PlayoffPanel({ season, liveMatchups, forecastSources }: PlayoffPanelProps) {
-  const { selectedUserId } = useTeamSelectionContext();
+  const { userId, scheduleSwap } = useSeasonSelectionContext();
   const [seeding, setSeeding] = useState<PlayoffSeeding>('real');
   const [requestedKind, setRequestedKind] = useState<BracketKind>('winners');
   const { bracket, kind, hasToiletBowl, mode, odds, confirmedOutcomes } =
-    usePlayoffs({ season, liveMatchups, forecastSources, seeding, requestedKind });
+    usePlayoffs({ season, liveMatchups, forecastSources, seeding, requestedKind, scheduleSwap });
 
   if (!bracket) return null;
 
   const display: BracketDisplay = {
     isToiletBowl: kind === 'toiletBowl',
     showsSeedChanges: seeding === 'allPlay',
-    selectedUserId,
+    selectedUserId: userId,
     teamCount: season.rosterOwners.size
   };
 
   return (
     <Panel
-      title={getPlayoffPanelTitle(mode)}
-      titleHint={getPlayoffPanelHint(mode, season)}
+      title={getPlayoffPanelTitle(mode, season, scheduleSwap)}
+      titleHint={getPlayoffPanelHint(mode, season, scheduleSwap)}
       className="playoff-panel"
       actions={<SegmentedControl label="Playoff seeding" segments={SEEDINGS} value={seeding} onChange={setSeeding} />}
     >

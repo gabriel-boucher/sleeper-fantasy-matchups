@@ -1,5 +1,5 @@
 import { Matchup, TeamRecord, User, UserId } from '../types/models';
-import { getMatchupsFor, getRecord } from './matchups';
+import { getMatchupsFor, getRecord, isHeadToHead } from './matchups';
 import { addRecords, createEmptyRecord, getGamesPlayed, getWinPct } from './records';
 
 export const OWN_SCHEDULE: UserId = '';
@@ -14,8 +14,12 @@ export interface ScheduleRange {
   worst: ScheduleRecord;
 }
 
+export function isOwnSchedule(userId: UserId, scheduleOwnerId: UserId): boolean {
+  return scheduleOwnerId === OWN_SCHEDULE || scheduleOwnerId === userId;
+}
+
 export function getMatchupsOnSchedule(matchups: Matchup[], userId: UserId, scheduleOwnerId: UserId): Matchup[] {
-  return scheduleOwnerId === OWN_SCHEDULE || scheduleOwnerId === userId
+  return isOwnSchedule(userId, scheduleOwnerId)
     ? getMatchupsFor(matchups, userId)
     : getMatchupsAgainstSchedule(matchups, userId, scheduleOwnerId);
 }
@@ -25,10 +29,14 @@ function getMatchupsAgainstSchedule(matchups: Matchup[], userId: UserId, schedul
 
   return getMatchupsFor(matchups, userId).map(m => {
     const scheduled = scheduleByWeek.get(m.week);
-    if (!scheduled) return m;
-    const playedEachOther = scheduled.opponent.user.id === userId;
-    return { ...m, opponent: playedEachOther ? scheduled.team : scheduled.opponent };
+    return scheduled ? withScheduledOpponent(m, scheduled, userId) : m;
   });
+}
+
+function withScheduledOpponent({ week, isFinal, team }: Matchup, scheduled: Matchup, userId: UserId): Matchup {
+  if (!isHeadToHead(scheduled)) return { week, isFinal, team, opponent: null, byeResult: scheduled.byeResult };
+  const playedEachOther = scheduled.opponent.user.id === userId;
+  return { week, isFinal, team, opponent: playedEachOther ? scheduled.team : scheduled.opponent };
 }
 
 export function getRecordsOnAllSchedulesBestFirst(

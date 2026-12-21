@@ -1,16 +1,20 @@
+import { FIRST_ROUND } from '../constants/playoffs';
 import { BracketMatchSpec, RosterId, TeamRecord, User, UserId } from '../types/models';
+import { toMapKeepingFirst } from '../utils/collections';
 import { compareStandings } from './records';
-
-const FIRST_ROUND = 1;
 
 export function getSeedRosterIds(specs: BracketMatchSpec[]): RosterId[] {
   const ids = specs.flatMap(spec => spec.sources.flatMap(source => (source?.kind === 'seed' ? [source.rosterId] : [])));
   return [...new Set(ids)];
 }
 
+export function getEntryRounds(specs: BracketMatchSpec[]): Map<RosterId, number> {
+  const specsByRound = [...specs].sort((a, b) => a.round - b.round);
+  return toMapKeepingFirst(specsByRound.flatMap(spec => getSeedRosterIds([spec]).map(rosterId => [rosterId, spec.round] as const)));
+}
+
 export function getByeRosterIds(specs: BracketMatchSpec[]): Set<RosterId> {
-  const firstRoundRosterIds = new Set(getSeedRosterIds(specs.filter(spec => spec.round === FIRST_ROUND)));
-  return new Set(getSeedRosterIds(specs.filter(spec => spec.round > FIRST_ROUND)).filter(rosterId => !firstRoundRosterIds.has(rosterId)));
+  return new Set([...getEntryRounds(specs)].filter(([, round]) => round > FIRST_ROUND).map(([rosterId]) => rosterId));
 }
 
 export function sortRosterIdsByStandings(

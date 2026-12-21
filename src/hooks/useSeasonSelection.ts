@@ -1,15 +1,14 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RECORD_TILE_VARIANTS, RecordTileVariant } from '../constants/recordTiles';
 import { OWN_SCHEDULE } from '../domain/schedules';
-import { findManagedTeam } from '../domain/teams';
+import { getScheduleSwap, ScheduleSwap } from '../domain/scheduleSwap';
+import { findManagedTeam, NO_TEAM } from '../domain/teams';
 import { Matchup, Season, UserId } from '../types/models';
 import { readUrlParam } from '../utils/urlParams';
 import { TeamSeasonState, useTeamSeason } from './useTeamSeason';
 import { useUrlParamsSync } from './useUrlParamsSync';
 
-export const NO_TEAM: UserId = '';
-
-interface SeasonSelectionOptions {
+export interface SeasonSelectionOptions {
   season: Season;
   liveMatchups: Matchup[];
   searchedUserId: UserId;
@@ -18,11 +17,15 @@ interface SeasonSelectionOptions {
 export interface SeasonSelectionState {
   userId: UserId;
   scheduleOwnerId: UserId;
+  scheduleSwap: ScheduleSwap | null;
   teamSeason: TeamSeasonState;
   activeTile: RecordTileVariant | null;
+  lineupWeek: number | null;
   selectTeam: (userId: UserId) => void;
   selectSchedule: (scheduleOwnerId: UserId) => void;
   selectTile: (tile: RecordTileVariant) => void;
+  showLineup: (week: number) => void;
+  closeLineup: () => void;
 }
 
 function readTeamSelectionFromUrl(season: Season, searchedUserId: UserId) {
@@ -42,8 +45,14 @@ export function useSeasonSelection({ season, liveMatchups, searchedUserId }: Sea
   const [userId, setUserId] = useState(initialSelection.userId);
   const [scheduleOwnerId, setScheduleOwnerId] = useState(initialSelection.scheduleOwnerId);
   const [clickedTile, setClickedTile] = useState<RecordTileVariant | null>(null);
+  const [lineupWeek, setLineupWeek] = useState<number | null>(null);
 
   useUrlParamsSync({ team: userId, vs: scheduleOwnerId });
+
+  const scheduleSwap = useMemo(
+    () => getScheduleSwap(season.teamUsers, userId, scheduleOwnerId),
+    [season.teamUsers, userId, scheduleOwnerId]
+  );
 
   const teamSeason = useTeamSeason({ season, liveMatchups, userId, scheduleOwnerId });
   const { scheduleRange } = teamSeason;
@@ -63,13 +72,16 @@ export function useSeasonSelection({ season, liveMatchups, searchedUserId }: Sea
     setUserId(id);
     setScheduleOwnerId(OWN_SCHEDULE);
     setClickedTile(null);
+    setLineupWeek(null);
   }, []);
 
   return {
     userId,
     scheduleOwnerId,
+    scheduleSwap,
     teamSeason,
     activeTile,
+    lineupWeek,
     selectTeam,
     selectSchedule: ownerId => {
       setClickedTile(null);
@@ -78,6 +90,8 @@ export function useSeasonSelection({ season, liveMatchups, searchedUserId }: Sea
     selectTile: tile => {
       setClickedTile(tile);
       setScheduleOwnerId(getScheduleShownByTile(tile));
-    }
+    },
+    showLineup: setLineupWeek,
+    closeLineup: () => setLineupWeek(null)
   };
 }

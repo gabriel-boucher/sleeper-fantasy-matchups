@@ -1,9 +1,8 @@
-import { getBestLineup } from '../../domain/lineup';
 import { getTeamName } from '../../domain/teams';
-import { BestLineupContext, League, LeagueSeason, Matchup, RosterId, Team, TeamRecord, TeamRoster, User, UserId, WeeklyPoints, WeeklyRosters } from '../../types/models';
-import { groupBy, toMapKeepingFirst } from '../../utils/collections';
+import { League, LeagueSeason, RosterId, TeamRecord, User, UserId } from '../../types/models';
+import { toMapKeepingFirst } from '../../utils/collections';
 import { getAvatarUrl } from './sleeperCdn';
-import { LeagueDto, LeagueMemberDto, MatchupDto, MatchupDtosByWeek, RosterDto } from './sleeperDto';
+import { LeagueDto, LeagueMemberDto, RosterDto } from './sleeperDto';
 
 const HUNDREDTHS_PER_POINT = 100;
 
@@ -116,78 +115,4 @@ export function toOfficialStandings(rosterDtos: RosterDto[], rosterOwners: Map<R
 
 function toPoints(wholePoints = 0, hundredths = 0): number {
   return wholePoints + hundredths / HUNDREDTHS_PER_POINT;
-}
-
-function toRoster(matchupDto: MatchupDto): TeamRoster | null {
-  if (!matchupDto.players || !matchupDto.players_points) return null;
-  return {
-    starters: matchupDto.starters ?? [],
-    players: matchupDto.players,
-    playerPoints: matchupDto.players_points,
-    playerProjections: null
-  };
-}
-
-function toBestPoints(roster: TeamRoster | null, scoredPoints: number, context: BestLineupContext | null): number | null {
-  if (!context || !roster) return null;
-  const best = getBestLineup(context.startingSlots, roster, context.players);
-  return Math.max(best.points, scoredPoints);
-}
-
-function toTeam(user: User, matchupDto: MatchupDto, context: BestLineupContext | null): Team {
-  const roster = toRoster(matchupDto);
-  return {
-    user,
-    points: matchupDto.points,
-    bestPoints: toBestPoints(roster, matchupDto.points, context),
-    roster,
-    projectedPoints: null
-  };
-}
-
-export function toMatchups(
-  rosterOwners: Map<RosterId, User>,
-  matchupDtos: MatchupDto[],
-  { week, isFinal }: Pick<Matchup, 'week' | 'isFinal'>,
-  context: BestLineupContext | null = null
-): Matchup[] {
-  const scheduledTeams = matchupDtos.flatMap(matchupDto => {
-    const user = rosterOwners.get(matchupDto.roster_id);
-    const matchupId = matchupDto.matchup_id;
-    return user && matchupId !== null ? [{ matchupId, team: toTeam(user, matchupDto, context) }] : [];
-  });
-  const teamsByMatchupId = groupBy(scheduledTeams, scheduled => scheduled.matchupId);
-
-  return [...teamsByMatchupId.values()].flatMap(scheduled => {
-    const teams = scheduled.map(({ team }) => team);
-    return teams.flatMap(team => {
-      const opponent = teams.find(other => other.user.id !== team.user.id);
-      return opponent ? [{ week, isFinal, team, opponent }] : [];
-    });
-  });
-}
-
-function mapCompletedWeeks<T>(
-  rosterOwners: Map<RosterId, User>,
-  matchupDtosByWeek: MatchupDtosByWeek,
-  lastCompletedWeek: number,
-  getValue: (matchupDto: MatchupDto) => T | null
-): Map<number, Map<UserId, T>> {
-  const completedWeeks = [...matchupDtosByWeek].filter(([week]) => week <= lastCompletedWeek);
-  return new Map(completedWeeks.map(([week, matchupDtos]) => [
-    week,
-    new Map(matchupDtos.flatMap(matchupDto => {
-      const user = rosterOwners.get(matchupDto.roster_id);
-      const value = getValue(matchupDto);
-      return user && value !== null ? [[user.id, value] as const] : [];
-    }))
-  ]));
-}
-
-export function toWeeklyRosters(rosterOwners: Map<RosterId, User>, matchupDtosByWeek: MatchupDtosByWeek, lastCompletedWeek: number): WeeklyRosters {
-  return mapCompletedWeeks(rosterOwners, matchupDtosByWeek, lastCompletedWeek, toRoster);
-}
-
-export function toWeeklyPoints(rosterOwners: Map<RosterId, User>, matchupDtosByWeek: MatchupDtosByWeek, lastCompletedWeek: number): WeeklyPoints {
-  return mapCompletedWeeks(rosterOwners, matchupDtosByWeek, lastCompletedWeek, matchupDto => matchupDto.points);
 }

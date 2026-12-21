@@ -1,8 +1,8 @@
-export type UrlParam = 'user' | 'league' | 'season' | 'team' | 'vs' | 'week' | 'live';
+export type UrlParam = 'user' | 'league' | 'season' | 'team' | 'vs' | 'week' | 'live' | 'phase';
 
 export type UrlParamUpdates = Partial<Record<UrlParam, string | null>>;
 
-export const CLEARED_TEAM_PARAMS: UrlParamUpdates = { team: null, vs: null, week: null, live: null };
+export const CLEARED_TEAM_PARAMS: UrlParamUpdates = { team: null, vs: null, week: null, live: null, phase: null };
 
 export const CLEARED_LEAGUE_PARAMS: UrlParamUpdates = { league: null, season: null, ...CLEARED_TEAM_PARAMS };
 

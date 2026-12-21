@@ -1,6 +1,7 @@
+import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
 import { formatRecord } from '../../domain/records';
 import { getTeamName } from '../../domain/teams';
-import { TeamRecord, User, UserId } from '../../types/models';
+import { User, UserId } from '../../types/models';
 import { ListboxOption } from '../common/Listbox';
 import { ListboxField } from '../common/ListboxField';
 import { UsernameLink } from '../common/TeamLinks';
@@ -8,19 +9,15 @@ import { FilterPortal } from '../league/FilterPortal';
 
 interface TeamFiltersProps {
   users: User[];
-  userId: UserId;
-  scheduleOwnerId: UserId;
-  recordsByScheduleOwner: Map<UserId, TeamRecord>;
-  onUserChange: (userId: UserId) => void;
-  onScheduleOwnerChange: (userId: UserId) => void;
 }
 
-export function TeamFilters({ users, userId, scheduleOwnerId, recordsByScheduleOwner, onUserChange, onScheduleOwnerChange }: TeamFiltersProps) {
+export function TeamFilters({ users }: TeamFiltersProps) {
+  const { userId, scheduleOwnerId, teamSeason, selectTeam, selectSchedule } = useSeasonSelectionContext();
   const manager = users.find(user => user.id === userId);
   const scheduleOwner = users.find(user => user.id === scheduleOwnerId);
 
   const formatRecordOnScheduleOf = (ownerId: UserId) => {
-    const record = recordsByScheduleOwner.get(ownerId);
+    const record = teamSeason.recordsByScheduleOwner.get(ownerId);
     return record && formatRecord(record);
   };
   const toTeamOption = (user: User): ListboxOption => ({ value: user.id, label: getTeamName(user) });
@@ -35,7 +32,7 @@ export function TeamFilters({ users, userId, scheduleOwnerId, recordsByScheduleO
         options={users.map(toTeamOption)}
         promptWhenNothingChosen="Select a team"
         labelExtra={manager && <ManagedBy user={manager} />}
-        onChange={onUserChange}
+        onChange={selectTeam}
       />
       <ListboxField
         id="opponent-select"
@@ -45,7 +42,7 @@ export function TeamFilters({ users, userId, scheduleOwnerId, recordsByScheduleO
         emptyValueOption={{ label: 'Own schedule', detailInOpenList: formatRecordOnScheduleOf(userId) }}
         disabled={!userId}
         labelExtra={scheduleOwner && <ManagedBy user={scheduleOwner} />}
-        onChange={onScheduleOwnerChange}
+        onChange={selectSchedule}
       />
     </FilterPortal>
   );

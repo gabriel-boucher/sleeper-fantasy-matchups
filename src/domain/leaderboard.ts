@@ -3,18 +3,19 @@ import { sumBy } from '../utils/math';
 import { getInjuryLoss, InjuryLoss } from './injuries';
 import { BenchStats, getBenchStats } from './lineup';
 import {
+  addMatchup,
   getMatchupsFor,
   getMedianRecord,
   getPlayedMatchups,
   getRecord,
   getRecordWithMedianGames,
   getRegularSeasonMatchups,
-  getWeeks,
   groupByWeek,
-  hasAnyPoints
+  hasAnyPoints,
+  isHeadToHead
 } from './matchups';
 import { getTotalProjection } from './projections';
-import { addAllPlayResults, addGame, addRecords, compareStandings, copyStandings, createEmptyRecord, getGamesPlayed } from './records';
+import { addAllPlayResults, addRecords, compareStandings, copyStandings, createEmptyRecord, getGamesPlayed } from './records';
 
 export interface LeaderboardEntry {
   user: User;
@@ -22,7 +23,7 @@ export interface LeaderboardEntry {
   actualRecord: TeamRecord;
   allPlayRank: number;
   actualRank: number;
-  scheduleStrength: ScheduleStrength;
+  scheduleStrength: ScheduleStrength | null;
   bench: BenchStats | null;
   projectedPoints: number | null;
   injuryLoss: InjuryLoss | null;
@@ -47,11 +48,8 @@ export interface WeekRange {
 interface LeaderboardOptions {
   officialStandings?: Map<UserId, TeamRecord>;
   hasMedianGame?: boolean;
+  lastMedianGameWeek?: number;
   injuries?: WeeklyInjuries | null;
-}
-
-export function getLeaderboardWeeks(matchups: Matchup[], lastRegularSeasonWeek: number): number[] {
-  return getWeeks(getRegularSeasonMatchups(matchups, lastRegularSeasonWeek));
 }
 
 export function withLiveResults(
@@ -65,7 +63,7 @@ export function withLiveResults(
     const id = m.team.user.id;
     const record = standings.get(id);
     if (!record) return;
-    addGame(record, m.team.points, m.opponent.points);
+    addMatchup(record, m);
     if (hasMedianGame) standings.set(id, addRecords(record, getMedianRecord(liveMatchups, id, m.week)));
   });
 
@@ -86,7 +84,7 @@ export function getAllPlayLeaderboard(
   matchups: Matchup[],
   users: User[],
   weeks: WeekRange,
-  { officialStandings = new Map(), hasMedianGame = false, injuries = null }: LeaderboardOptions = {}
+  { officialStandings = new Map(), hasMedianGame = false, lastMedianGameWeek = weeks.to, injuries = null }: LeaderboardOptions = {}
 ): LeaderboardEntry[] {
   const inRange = matchups.filter(m => m.week >= weeks.from && m.week <= weeks.to);
   const allPlayRecords = getAllPlayRecords(inRange, users);
@@ -96,12 +94,14 @@ export function getAllPlayLeaderboard(
       const teamMatchups = getMatchupsFor(inRange, user.id);
       const playedMatchups = getPlayedMatchups(teamMatchups);
       const headToHead = getRecord(teamMatchups);
-      const withMedianGames = getRecordWithMedianGames(inRange, user.id, hasMedianGame, weeks.to);
+      const headToHeadGames = playedMatchups.filter(isHeadToHead).length;
+      const withMedianGames = getRecordWithMedianGames(inRange, user.id, hasMedianGame, lastMedianGameWeek);
       const official = officialStandings.get(user.id);
       return {
         user,
         allPlay: allPlayRecords.get(user.id)!,
         headToHead,
+        headToHeadGames,
         actual: official && getGamesPlayed(official) > 0 ? official : withMedianGames,
         bench: getBenchStats(playedMatchups),
         projectedPoints: getTotalProjection(playedMatchups),
@@ -118,11 +118,11 @@ export function getAllPlayLeaderboard(
   const leagueAverage = getAveragePointsPerGame(teams.map(team => team.headToHead));
 
   return teams
-    .map(({ user, allPlay, headToHead, actual, bench, projectedPoints, injuryLoss }) => ({
+    .map(({ user, allPlay, headToHead, headToHeadGames, actual, bench, projectedPoints, injuryLoss }) => ({
       user,
       allPlayRecord: { ...allPlay, pointsFor: headToHead.pointsFor, pointsAgainst: headToHead.pointsAgainst },
       actualRecord: actual,
-      scheduleStrength: getScheduleStrength(headToHead, leagueAverage),
+      scheduleStrength: getScheduleStrength(headToHead.pointsAgainst, headToHeadGames, leagueAverage),
       bench,
       projectedPoints,
       injuryLoss
@@ -153,9 +153,9 @@ function getAveragePointsPerGame(records: TeamRecord[]): number {
   return games > 0 ? sumBy(records, record => record.pointsFor) / games : 0;
 }
 
-function getScheduleStrength(headToHead: TeamRecord, leagueAverage: number): ScheduleStrength {
-  const games = getGamesPlayed(headToHead);
-  const opponentAverage = games > 0 ? headToHead.pointsAgainst / games : 0;
+function getScheduleStrength(pointsAgainst: number, headToHeadGames: number, leagueAverage: number): ScheduleStrength | null {
+  if (headToHeadGames === 0) return null;
+  const opponentAverage = pointsAgainst / headToHeadGames;
   return { opponentAverage, leagueAverage, difference: opponentAverage - leagueAverage };
 }
 

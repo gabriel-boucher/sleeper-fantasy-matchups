@@ -46,6 +46,7 @@ export interface LeagueDto {
   settings?: {
     playoff_week_start?: number;
     playoff_round_type?: number;
+    playoff_type?: number;
     playoff_seed_type?: number;
     playoff_teams?: number;
     start_week?: number;

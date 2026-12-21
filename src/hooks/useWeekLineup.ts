@@ -1,15 +1,13 @@
 import { useMemo } from 'react';
 import { getWeekLineup, WeekLineup } from '../domain/lineup';
-import { BestLineupContext, PlayerDirectory, Team } from '../types/models';
+import { Season, Team } from '../types/models';
 
-export function useWeekLineup(
-  team: Team,
-  slotNames: string[],
-  bestLineupContext: BestLineupContext | null,
-  players: PlayerDirectory | null
-): WeekLineup | null {
+type LineupSources = Pick<Season, 'startingSlotNames' | 'bestLineupContext' | 'players'>;
+
+export function useWeekLineup(team: Team | null, { startingSlotNames, bestLineupContext, players }: LineupSources): WeekLineup | null {
+  const roster = team?.roster ?? null;
   return useMemo(
-    () => (team.roster ? getWeekLineup(team.roster, slotNames, bestLineupContext, players) : null),
-    [team.roster, slotNames, bestLineupContext, players]
+    () => (roster ? getWeekLineup(roster, startingSlotNames, bestLineupContext, players) : null),
+    [roster, startingSlotNames, bestLineupContext, players]
   );
 }

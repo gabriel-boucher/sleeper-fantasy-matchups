@@ -1,5 +1,7 @@
 import { CHAMPIONSHIP_PLACE, PLAYOFF_ODDS_RUN_COUNT } from '../../constants/playoffs';
 import { BracketKind, BracketMode } from '../../domain/playoffs';
+import { ScheduleSwap } from '../../domain/scheduleSwap';
+import { getTeamName } from '../../domain/teams';
 import { Season } from '../../types/models';
 import { formatOrdinal } from '../../utils/format';
 
@@ -10,7 +12,7 @@ export const SCORE_FORECAST_HINT =
   'Games in progress keep the points already scored.';
 
 const ROUND_NAMES_FROM_LAST = ['Championship', 'Semifinals', 'Quarterfinals'];
-const RESIMULATED_HINT = 'Re-seeded from the standings under your custom league settings, with each game decided by the re-scored points.';
+const CUSTOM_SETTINGS_LABEL = 'Custom settings';
 const SIMULATION_HINT =
   `Estimated from ${PLAYOFF_ODDS_RUN_COUNT.toLocaleString()} simulated seasons. ${SCORE_FORECAST_HINT} ` +
   'The bracket is seeded by each team\'s average simulated finish.';
@@ -25,16 +27,31 @@ export const BRACKET_LABELS: Record<BracketKind, string> = {
 const PANEL_TITLES: Record<BracketMode, string> = {
   recorded: 'Playoffs',
   projected: 'Playoffs simulation',
-  resimulated: 'Playoffs — Custom settings'
+  resimulated: 'Playoffs'
 };
 
-export function getPlayoffPanelTitle(mode: BracketMode): string {
-  return PANEL_TITLES[mode];
+function getScheduleSwapLabel({ user, scheduleOwner }: ScheduleSwap): string {
+  return `${getTeamName(user)} on ${getTeamName(scheduleOwner)}'s schedule`;
 }
 
-export function getPlayoffPanelHint(mode: BracketMode, { lastRegularSeasonWeek, liveWeek }: Season): string | undefined {
-  if (mode === 'resimulated') return RESIMULATED_HINT;
-  return mode === 'projected' ? getSimulationHint(lastRegularSeasonWeek, liveWeek) : undefined;
+export function getPlayoffPanelTitle(mode: BracketMode, { isCustomized }: Season, scheduleSwap: ScheduleSwap | null): string {
+  const qualifiers = [
+    mode === 'resimulated' && isCustomized ? CUSTOM_SETTINGS_LABEL : null,
+    scheduleSwap && getScheduleSwapLabel(scheduleSwap)
+  ];
+  return [PANEL_TITLES[mode], ...qualifiers.filter(qualifier => qualifier !== null)].join(' — ');
+}
+
+export function getPlayoffPanelHint(mode: BracketMode, season: Season, scheduleSwap: ScheduleSwap | null): string | undefined {
+  const swapHint = scheduleSwap ? ` Standings use ${getScheduleSwapLabel(scheduleSwap)}.` : '';
+  if (mode === 'resimulated') return getResimulatedHint(season.isCustomized) + swapHint;
+  return mode === 'projected' ? getSimulationHint(season.lastRegularSeasonWeek, season.liveWeek) + swapHint : undefined;
+}
+
+function getResimulatedHint(isCustomized: boolean): string {
+  return isCustomized
+    ? 'Re-seeded from the standings under your custom league settings, with each game decided by the re-scored points.'
+    : 'Re-seeded from the standings, with each game decided by the points scored.';
 }
 
 function getSimulationHint(lastRegularSeasonWeek: number, liveWeek: number | null): string {

@@ -1,9 +1,11 @@
+import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
 import { getResult, MatchupResult } from '../../domain/matchups';
-import { GameResult, getGameResult } from '../../domain/records';
+import { getGameResult } from '../../domain/records';
 import { getTeamName } from '../../domain/teams';
-import { Matchup, Team } from '../../types/models';
+import { GameResult, Matchup, Team } from '../../types/models';
 import { formatPoints } from '../../utils/format';
 import { TickingPoints } from '../common/TickingPoints';
+import { BYE_LABEL, getOpponentName } from './opponentLabels';
 import { RESULT_LABELS } from './resultLabels';
 import './MatchupCard.css';
 
@@ -16,23 +18,23 @@ const MEDIAN_OUTCOMES: Record<GameResult, string> = {
 interface MatchupCardProps {
   matchup: Matchup;
   isLive?: boolean;
-  median?: number;
-  onSelect: (matchup: Matchup) => void;
 }
 
-export function MatchupCard({ matchup, isLive = false, median, onSelect }: MatchupCardProps) {
+export function MatchupCard({ matchup, isLive = false }: MatchupCardProps) {
+  const { teamSeason, showLineup } = useSeasonSelectionContext();
   const { week, team, opponent } = matchup;
   const result = getResult(matchup);
   const hasStarted = result !== 'unplayed';
+  const median = teamSeason.weeklyMedians.get(week);
 
   return (
     <div className={`matchup-card ${isLive ? 'live' : result}`}>
       <button
         type="button"
         className="matchup-card-open"
-        onClick={() => onSelect(matchup)}
+        onClick={() => showLineup(week)}
         title="Show lineup"
-        aria-label={`Show week ${week} lineups: ${getTeamName(team.user)} vs ${getTeamName(opponent.user)}`}
+        aria-label={`Show week ${week} lineups: ${getTeamName(team.user)} vs ${getOpponentName(matchup)}`}
       />
       <span className="matchup-week">
         <span className="matchup-week-label">Week</span>
@@ -40,7 +42,7 @@ export function MatchupCard({ matchup, isLive = false, median, onSelect }: Match
       </span>
       <span className="matchup-teams">
         <TeamRow team={team} isAhead={result === 'win'} />
-        <TeamRow team={opponent} isAhead={result === 'loss'} />
+        {opponent ? <TeamRow team={opponent} isAhead={result === 'loss'} /> : <ByeRow />}
       </span>
       <span className="matchup-result">
         {isLive ? <LiveBadge hasStarted={hasStarted} /> : <ResultBadge result={result} />}
@@ -71,6 +73,14 @@ function MedianValue({ median, points }: { median: number; points: number }) {
       <span className="visually-hidden">Median </span>
       {formatPoints(median)}
       <span className="visually-hidden"> ({outcome})</span>
+    </span>
+  );
+}
+
+function ByeRow() {
+  return (
+    <span className="matchup-team matchup-bye">
+      <span className="team-name">{BYE_LABEL}</span>
     </span>
   );
 }

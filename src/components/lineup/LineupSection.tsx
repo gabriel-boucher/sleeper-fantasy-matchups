@@ -2,14 +2,9 @@ import { useLineupPlayerStatusContext } from '../../context/lineupPlayerStatusCo
 import { getLineupAdvice, getSlotAbbreviation, isEmptySlot, LineupAdvice, LineupPlayer } from '../../domain/lineup';
 import { PlayerId } from '../../types/models';
 import { formatPoints, MISSING_VALUE } from '../../utils/format';
+import { LineupRow } from './lineupRows';
 import { EmptyPlayerAvatar, PlayerAvatar } from './PlayerAvatar';
 import { Side } from './side';
-
-export interface LineupRow {
-  slot: string;
-  left: LineupPlayer | null;
-  right: LineupPlayer | null;
-}
 
 interface LineupSectionProps {
   title: string;

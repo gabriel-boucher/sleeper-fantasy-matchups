@@ -16,12 +16,14 @@ import {
   PlayoffSeeding
 } from '../domain/playoffs';
 import { getProjectedBrackets } from '../domain/projectedBracket';
+import { ScheduleSwap } from '../domain/scheduleSwap';
 import { ForecastSources } from '../domain/scoreForecast';
 import { withLivePoints } from '../domain/weeklyPoints';
 import { Matchup, RosterId, Season, UserId } from '../types/models';
 import { useBrackets } from './useBrackets';
 import { useChampionshipOdds } from './useChampionshipOdds';
 import { usePlayoffSimulation } from './usePlayoffSimulation';
+import { useScheduleSwappedSeason } from './useScheduleSwappedSeason';
 import { useScoreForecaster } from './useScoreForecaster';
 
 interface PlayoffsOptions {
@@ -30,6 +32,7 @@ interface PlayoffsOptions {
   forecastSources: ForecastSources;
   seeding: PlayoffSeeding;
   requestedKind: BracketKind;
+  scheduleSwap: ScheduleSwap | null;
 }
 
 export interface PlayoffsState {
@@ -41,9 +44,9 @@ export interface PlayoffsState {
   confirmedOutcomes: Map<UserId, ConfirmedOutcome> | null;
 }
 
-function getBracketMode(isStarted: boolean, isCustomized: boolean): BracketMode {
+function getBracketMode(isStarted: boolean, differsFromLeague: boolean): BracketMode {
   if (!isStarted) return 'projected';
-  return isCustomized ? 'resimulated' : 'recorded';
+  return differsFromLeague ? 'resimulated' : 'recorded';
 }
 
 function useStandingsOrder({ rosterOwners, officialStandings }: Season): RosterId[] {
@@ -65,10 +68,11 @@ function toUserIds(odds: PlayoffOdds[]): UserId[] {
   return odds.map(teamOdds => teamOdds.user.id);
 }
 
-export function usePlayoffs({ season, liveMatchups, forecastSources, seeding, requestedKind }: PlayoffsOptions): PlayoffsState {
+export function usePlayoffs({ season: leagueSeason, liveMatchups, forecastSources, seeding, requestedKind, scheduleSwap }: PlayoffsOptions): PlayoffsState {
+  const season = useScheduleSwappedSeason(leagueSeason, scheduleSwap);
   const firstPlayoffWeek = season.lastRegularSeasonWeek + 1;
   const isStarted = hasPlayoffsStarted(season.completedWeeklyPoints, season.liveWeek, firstPlayoffWeek);
-  const mode = getBracketMode(isStarted, season.isCustomized);
+  const mode = getBracketMode(isStarted, season.isCustomized || scheduleSwap !== null);
   const usesRecordedBrackets = mode === 'recorded';
   const isProjected = mode === 'projected';
   const fetchedBrackets = useBrackets(usesRecordedBrackets ? season.leagueId : null);

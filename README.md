@@ -115,7 +115,7 @@ src/
     layout/        Page chrome (navbar, page content, sidebar layout)
     search/        Username form and search errors
     league/        Filters panel (league and season pickers, slots for the season filters)
-    season/        Season view, team / schedule filters and live week switch (rendered into the filters panel)
+    season/        Season view, team / schedule filters, season phase filter and live week switch (rendered into the filters panel)
     record/        Season record card and record tiles
     matchups/      Weekly matchup cards and list
     lineup/        Head-to-head lineup dialog and player avatars
@@ -132,9 +132,9 @@ src/
   types/           Models shared across the app
   domain/          Pure fantasy logic with no React or network
   services/        Loading and caching of leagues, seasons, brackets, players, projections, player stats, injuries, NFL game clocks and bye weeks
-  context/         React contexts (user search, team selection, league settings, settings draft, filters panel slots, lineup player status)
-  hooks/           React hooks (async loading, live refresh, team selection, playoff brackets and simulation, score forecasting, URL sync, stored preferences)
-  constants/       Shared constants (weeks, playoff places and simulation settings, player outlook, cache duration, chart series, record tiles, leaderboard column groups, scoring setting groups)
+  context/         React contexts (user search, team selection, season selection, league settings, settings draft, filters panel slots, lineup player status)
+  hooks/           React hooks (async loading, live refresh, team selection, season phase, leaderboard view, playoff brackets and simulation, score forecasting, URL sync, stored preferences)
+  constants/       Shared constants (weeks, playoff places and simulation settings, player outlook, cache duration, chart series, record tiles, season phases, leaderboard column groups, scoring setting groups)
   utils/           Generic helpers (math, collections, formatting, seeded random numbers, memoization, expiring cache, weekly cache, storage, URL parameters)
   styles/          Global design tokens (variables.css), reset and shared building blocks
 scripts/           Node scripts run by the GitHub Action (publishData.ts and its lib/ modules)
@@ -146,7 +146,10 @@ Most stats live in `src/domain/` as plain functions:
 |---|---|
 | `records.ts` | Win/loss records: adding games and all-play results, win percentage, standings order, formatting |
 | `matchups.ts` | Results, played matchups, weekly medians and median record |
-| `schedules.ts` | Schedule swaps, best/worst schedule |
+| `schedules.ts` | Records against another team's schedule, best/worst schedule |
+| `scheduleSwap.ts` | Whole season replayed with two teams trading schedules |
+| `seasonPhase.ts` | Regular season, playoff or combined matchups |
+| `playoffByes.ts` | Win or loss credited for each playoff bye week |
 | `leaderboard.ts` | All-play ranking, real rank, luck, strength of schedule |
 | `leaderboardSort.ts` | Leaderboard sort orders and tie-breaks |
 | `projections.ts` | Projected points for lineups and matchups |

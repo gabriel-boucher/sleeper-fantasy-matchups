@@ -1,6 +1,5 @@
 import { UserAvatar } from '../common/UserAvatar';
 import { LeagueSettingsButton } from '../settings/LeagueSettingsButton';
-import { FilterSlot } from './FilterSlot';
 import './FiltersIdentity.css';
 
 interface FiltersIdentityProps {
@@ -18,7 +17,6 @@ export function FiltersIdentity({ displayName, teamName, avatarUrl }: FiltersIde
         {teamName && <span className="filters-identity-team">{teamName}</span>}
       </div>
       <div className="filters-identity-actions">
-        <FilterSlot name="liveWeek" className="filters-live-week" />
         <LeagueSettingsButton />
       </div>
     </div>

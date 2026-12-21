@@ -23,3 +23,36 @@
     --filters-group-gap: var(--space-4);
   }
 }
+
+.filters-weeks-group:has(.filters-season-phase:empty):has(.filters-live-week:empty) {
+  display: none;
+}
+
+.filters-weeks-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--filters-gap);
+}
+
+.filters-season-phase,
+.filters-live-week {
+  display: flex;
+}
+
+.filters-season-phase {
+  flex: 1 1 200px;
+}
+
+.filters-season-phase:empty,
+.filters-live-week:empty {
+  display: none;
+}
+
+.filters-season-phase .segmented-control {
+  flex: 1;
+}
+
+.filters-season-phase .segmented-control-option {
+  flex: 1;
+}

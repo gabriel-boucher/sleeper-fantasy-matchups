@@ -29,12 +29,24 @@ export interface Team {
   projectedPoints: number | null;
 }
 
-export interface Matchup {
+export type GameResult = 'win' | 'loss' | 'tie';
+
+interface MatchupWeek {
   week: number;
   isFinal: boolean;
   team: Team;
+}
+
+export interface HeadToHeadMatchup extends MatchupWeek {
   opponent: Team;
 }
+
+export interface ByeMatchup extends MatchupWeek {
+  opponent: null;
+  byeResult: GameResult;
+}
+
+export type Matchup = HeadToHeadMatchup | ByeMatchup;
 
 export interface LeagueSeason {
   season: string;
@@ -101,6 +113,10 @@ export type PlayoffRoundType = 'one-week' | 'two-week-final' | 'two-week';
 
 export type PlayoffPairing = 'fixed' | 'reseeded';
 
+export type LosersBracketType = 'toiletBowl' | 'consolation';
+
+export type ByeResults = Map<number, Map<RosterId, GameResult>>;
+
 export type BracketSource =
   | { kind: 'seed'; rosterId: RosterId }
   | { kind: 'winner' | 'loser'; matchId: number };
@@ -123,6 +139,7 @@ export interface LeagueRules {
   regularSeasonEnd: number | null;
   playoffRoundType: PlayoffRoundType;
   playoffPairing: PlayoffPairing;
+  losersBracketType: LosersBracketType;
   playoffTeamCount: number | null;
   isBestBall: boolean;
   hasMedianGame: boolean;
@@ -164,6 +181,7 @@ export interface Season {
   playoffRoundType: PlayoffRoundType;
   playoffPairing: PlayoffPairing;
   playoffTeamCount: number | null;
+  byeResults: ByeResults;
   hasMedianGame: boolean;
   hasHeadToHead: boolean;
   officialStandings: Map<UserId, TeamRecord>;

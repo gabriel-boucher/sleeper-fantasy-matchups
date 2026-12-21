@@ -42,14 +42,6 @@
   margin-left: auto;
 }
 
-.filters-live-week {
-  display: flex;
-}
-
-.filters-live-week:empty {
-  display: none;
-}
-
 @media (min-width: 1520px) {
   .filters-identity {
     --avatar-size: 48px;

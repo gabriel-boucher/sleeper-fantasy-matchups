@@ -1,8 +1,7 @@
-import { CHAMPIONSHIP_PLACE, FIFTH_PLACE, THIRD_PLACE } from '../constants/playoffs';
+import { CHAMPIONSHIP_PLACE, FIFTH_PLACE, FIRST_ROUND, THIRD_PLACE } from '../constants/playoffs';
 import { BracketMatchSpec, Brackets, BracketSource, RosterId } from '../types/models';
 
 const MIN_BRACKET_TEAMS = 2;
-const FIRST_ROUND = 1;
 const SECOND_ROUND = 2;
 const MIN_ROUNDS_FOR_FIFTH_PLACE_GAME = 3;
 const TEAMS_PER_MATCH = 2;

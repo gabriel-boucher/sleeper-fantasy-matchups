@@ -1,3 +1,24 @@
+.matchup-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.matchup-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.matchup-group-title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
 .matchup-list {
   --matchup-rows: 1;
   display: grid;

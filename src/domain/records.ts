@@ -1,6 +1,4 @@
-import { TeamRecord, UserId } from '../types/models';
-
-export type GameResult = 'win' | 'loss' | 'tie';
+import { GameResult, TeamRecord, UserId } from '../types/models';
 
 const RESULT_COUNTERS: Record<GameResult, 'wins' | 'losses' | 'ties'> = {
   win: 'wins',

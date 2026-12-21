@@ -76,9 +76,8 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  --base-content-max-width: 1084px;
-  --content-max-width: var(--base-content-max-width);
-  --sidebar-width: 420px;
+  --content-max-width: 1084px;
+  --sidebar-width: 30vw;
   --control-height: 44px;
   --panel-padding: var(--space-5);
 

@@ -153,7 +153,7 @@ function getColumns(entries: LeaderboardEntry[], { isLoadingInjuries }: ColumnLo
       group: 'scheduleStrength',
       label: 'SOS',
       title: "Strength of schedule: opponents' points per game vs. the league average",
-      ...sortedByOwnValue('scheduleStrength', e => e.scheduleStrength.difference),
+      ...sortedByOwnValue('scheduleStrength', e => e.scheduleStrength?.difference ?? null),
       render: e => <ScheduleStrengthValue strength={e.scheduleStrength} />
     }
   ];

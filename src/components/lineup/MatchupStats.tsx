@@ -1,13 +1,13 @@
 import { ReactNode } from 'react';
 import { WeekLineup } from '../../domain/lineup';
-import { GameResult, getGameResult } from '../../domain/records';
-import { Team } from '../../types/models';
+import { getGameResult } from '../../domain/records';
+import { GameResult, Team } from '../../types/models';
 import { formatPoints, MISSING_VALUE } from '../../utils/format';
 import { RESULT_LABELS } from '../matchups/resultLabels';
 
 interface MatchupStatsProps {
   team: Team;
-  opponent: Team;
+  opponent: Team | null;
   teamLineup: WeekLineup | null;
   opponentLineup: WeekLineup | null;
   median: number | undefined;
@@ -28,7 +28,7 @@ const MEDIAN_RESULT_NAMES: Record<GameResult, string> = {
 const SMALLEST_DISPLAYED_POINTS = 0.005;
 
 export function MatchupStats({ team, opponent, teamLineup, opponentLineup, median }: MatchupStatsProps) {
-  const hasBestLineups = team.bestPoints !== null || opponent.bestPoints !== null;
+  const hasBestLineups = team.bestPoints !== null || (opponent?.bestPoints ?? null) !== null;
   if (median === undefined && !hasBestLineups) return null;
 
   return (
@@ -37,7 +37,7 @@ export function MatchupStats({ team, opponent, teamLineup, opponentLineup, media
         <StatRow
           label={<>Median <span className="h2h-stat-median">{formatPoints(median)}</span></>}
           left={<MedianResult points={team.points} median={median} />}
-          right={<MedianResult points={opponent.points} median={median} />}
+          right={opponent && <MedianResult points={opponent.points} median={median} />}
         />
       )}
       {hasBestLineups && (
@@ -45,12 +45,12 @@ export function MatchupStats({ team, opponent, teamLineup, opponentLineup, media
           <StatRow
             label="Best lineup"
             left={<BestPoints team={team} lineup={teamLineup} />}
-            right={<BestPoints team={opponent} lineup={opponentLineup} />}
+            right={opponent && <BestPoints team={opponent} lineup={opponentLineup} />}
           />
           <StatRow
             label="Left on bench"
             left={<BenchPoints team={team} lineup={teamLineup} />}
-            right={<BenchPoints team={opponent} lineup={opponentLineup} />}
+            right={opponent && <BenchPoints team={opponent} lineup={opponentLineup} />}
           />
         </>
       )}

@@ -20,6 +20,12 @@ export function FiltersPanel({ label, identity, leagueFields }: FiltersPanelProp
         <FiltersGroup title="Team" className="filters-team-group">
           <FilterSlot name="teamFields" className="filters-group-fields" />
         </FiltersGroup>
+        <FiltersGroup title="Weeks" className="filters-weeks-group">
+          <div className="filters-weeks-fields">
+            <FilterSlot name="seasonPhase" className="filters-season-phase" />
+            <FilterSlot name="liveWeek" className="filters-live-week" />
+          </div>
+        </FiltersGroup>
       </div>
     </section>
   );

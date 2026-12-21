@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export type FilterSlotName = 'teamFields' | 'liveWeek';
+export type FilterSlotName = 'teamFields' | 'liveWeek' | 'seasonPhase';
 
 export interface FiltersSlots {
   slots: Partial<Record<FilterSlotName, HTMLElement>>;

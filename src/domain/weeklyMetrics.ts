@@ -1,8 +1,8 @@
-import { Matchup, UserId, WeeklyInjuries } from '../types/models';
+import { GameResult, Matchup, UserId, WeeklyInjuries } from '../types/models';
 import { formatPoints, formatSignedTenths, formatTally } from '../utils/format';
 import { getAverage, getMedian } from '../utils/math';
 import { getInjuryLoss } from './injuries';
-import { groupByWeek, hasAnyPoints } from './matchups';
+import { getResult, groupByWeek, hasAnyPoints } from './matchups';
 
 export interface WeeklyScore {
   week: number;
@@ -22,6 +22,10 @@ export interface WeeklyMetric {
   label: string;
   format: (value: number) => string;
   valueOf: (matchup: Matchup, week: WeekContext) => number | null;
+}
+
+interface WeeklyMetricOptions extends Omit<WeekContext, 'scores'> {
+  lastMedianGameWeek: number;
 }
 
 type ScoreComparison = (points: number, otherPoints: number) => boolean;
@@ -46,13 +50,13 @@ function allPlayMetric(label: string, counts: ScoreComparison): WeeklyMetric {
   };
 }
 
-function headToHeadMetric(label: string, counts: ScoreComparison): WeeklyMetric {
+function headToHeadMetric(label: string, result: GameResult, countsAgainstMedian: ScoreComparison): WeeklyMetric {
   return {
     label,
     format: formatTally,
-    valueOf: ({ team, opponent }, { scores, hasMedianGame }) => {
-      const medianGameCount = hasMedianGame ? toCount(counts(team.points, getMedian(scores))) : 0;
-      return toCount(counts(team.points, opponent.points)) + medianGameCount;
+    valueOf: (m, { scores, hasMedianGame }) => {
+      const medianGameCount = hasMedianGame ? toCount(countsAgainstMedian(m.team.points, getMedian(scores))) : 0;
+      return toCount(getResult(m) === result) + medianGameCount;
     }
   };
 }
@@ -66,11 +70,11 @@ export const WEEKLY_METRICS_BY_COLUMN_KEY: Record<string, WeeklyMetric> = {
     format: formatTally,
     valueOf: ({ team }, { scores }) => scores.filter(score => isEqual(team.points, score)).length - OWN_SCORE_COUNT
   },
-  wins: headToHeadMetric('Wins', isHigher),
+  wins: headToHeadMetric('Wins', 'win', isHigher),
   ties: {
     label: 'Ties',
     format: formatTally,
-    valueOf: ({ team, opponent }) => toCount(isEqual(team.points, opponent.points))
+    valueOf: m => toCount(getResult(m) === 'tie')
   },
   pointsFor: pointsMetric('Points For', m => m.team.points),
   projected: pointsMetric('Projected Points', m => m.team.projectedPoints),
@@ -79,7 +83,7 @@ export const WEEKLY_METRICS_BY_COLUMN_KEY: Record<string, WeeklyMetric> = {
   scheduleStrength: {
     label: 'Schedule Strength',
     format: formatSignedTenths,
-    valueOf: (m, { scores }) => m.opponent.points - getAverage(scores)
+    valueOf: ({ opponent }, { scores }) => (opponent ? opponent.points - getAverage(scores) : null)
   }
 };
 
@@ -98,7 +102,7 @@ export function getWeeklyMetricScores(
   matchups: Matchup[],
   userId: UserId,
   metric: WeeklyMetric,
-  { hasMedianGame, injuries }: Omit<WeekContext, 'scores'>
+  { hasMedianGame, lastMedianGameWeek, injuries }: WeeklyMetricOptions
 ): WeeklyScore[] {
   return [...groupByWeek(matchups)]
     .flatMap(([week, weekMatchups]) => {
@@ -106,8 +110,9 @@ export function getWeeklyMetricScores(
       const own = weekMatchups.find(m => m.team.user.id === userId);
       if (!own || !hasAnyPoints(scores)) return [];
 
-      const context = { scores, hasMedianGame, injuries };
-      const opponentMatchup = weekMatchups.find(m => m.team.user.id === own.opponent.user.id);
+      const context = { scores, hasMedianGame: hasMedianGame && week <= lastMedianGameWeek, injuries };
+      const ownOpponent = own.opponent;
+      const opponentMatchup = ownOpponent && weekMatchups.find(m => m.team.user.id === ownOpponent.user.id);
       const leagueValues = weekMatchups.map(m => metric.valueOf(m, context)).filter((value): value is number => value !== null);
       const team = metric.valueOf(own, context);
       const opponent = opponentMatchup ? metric.valueOf(opponentMatchup, context) : null;

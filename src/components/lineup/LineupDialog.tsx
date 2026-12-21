@@ -1,77 +1,56 @@
 import { KeyboardEvent } from 'react';
-import { BENCH_SLOT, LineupPlayer } from '../../domain/lineup';
-import { getResult } from '../../domain/matchups';
-import { getTeamName } from '../../domain/teams';
 import { useLineupPlayerStatusContext } from '../../context/lineupPlayerStatusContext';
+import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
+import { getResult } from '../../domain/matchups';
 import { useWeekLineup } from '../../hooks/useWeekLineup';
-import { BestLineupContext, Matchup, PlayerDirectory } from '../../types/models';
-import { CloseButton } from '../common/CloseButton';
+import { Matchup, Season } from '../../types/models';
 import { Modal } from '../common/Modal';
-import { WeekNavigator } from '../common/WeekNavigator';
-import { LineupRow, LineupSection } from './LineupSection';
+import { ByeScore } from './ByeScore';
+import { LineupDialogHeader } from './LineupDialogHeader';
+import { getBenchRows, getStarterRows } from './lineupRows';
+import { LineupSection } from './LineupSection';
 import { MatchupStats } from './MatchupStats';
 import { TeamScore } from './TeamScore';
 import './LineupDialog.css';
 
+const TITLE_ID = 'lineup-dialog-title';
+
 interface LineupDialogProps {
+  season: Season;
   matchup: Matchup;
-  isLive: boolean;
-  median: number | undefined;
-  weeks: number[];
-  onWeekChange: (week: number) => void;
-  slotNames: string[];
-  bestLineupContext: BestLineupContext | null;
-  players: PlayerDirectory | null;
-  onClose: () => void;
 }
 
-function pairSideBySide(left: LineupPlayer[], right: LineupPlayer[], getSlot: (index: number) => string): LineupRow[] {
-  return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({
-    slot: getSlot(i),
-    left: left[i] ?? null,
-    right: right[i] ?? null
-  }));
-}
-
-export function LineupDialog({ matchup, isLive, median, weeks, onWeekChange, slotNames, bestLineupContext, players, onClose }: LineupDialogProps) {
-  const { week, team, opponent } = matchup;
-  const result = getResult(matchup);
+export function LineupDialog({ season, matchup }: LineupDialogProps) {
+  const { teamSeason, showLineup, closeLineup } = useSeasonSelectionContext();
   const { injuredStarterIds } = useLineupPlayerStatusContext();
-  const teamLineup = useWeekLineup(team, slotNames, bestLineupContext, players);
-  const opponentLineup = useWeekLineup(opponent, slotNames, bestLineupContext, players);
-
-  const teamStarters = teamLineup?.starters ?? [];
-  const opponentStarters = opponentLineup?.starters ?? [];
-  const starterRows = pairSideBySide(teamStarters, opponentStarters, i => teamStarters[i]?.slot ?? opponentStarters[i]?.slot ?? '');
-  const benchRows = pairSideBySide(teamLineup?.bench ?? [], opponentLineup?.bench ?? [], () => BENCH_SLOT);
+  const { week, team, opponent } = matchup;
+  const teamLineup = useWeekLineup(team, season);
+  const opponentLineup = useWeekLineup(opponent, season);
+  const starterRows = getStarterRows(teamLineup, opponentLineup);
+  const benchRows = getBenchRows(teamLineup, opponentLineup);
+  const result = getResult(matchup);
 
   function stepWeekWithArrowKeys(e: KeyboardEvent<HTMLDialogElement>) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const step = e.key === 'ArrowLeft' ? -1 : 1;
+    const weeks = teamSeason.weeksWithMatchupCard;
     const nextWeek = weeks[weeks.indexOf(week) + step];
     if (nextWeek === undefined) return;
     e.preventDefault();
-    onWeekChange(nextWeek);
+    showLineup(nextWeek);
   }
 
   return (
-    <Modal className="lineup-dialog" labelledBy="lineup-dialog-title" onClose={onClose} onKeyDown={stepWeekWithArrowKeys}>
+    <Modal className="lineup-dialog" labelledBy={TITLE_ID} onClose={closeLineup} onKeyDown={stepWeekWithArrowKeys}>
       <div className="lineup-dialog-content">
-        <header className="lineup-dialog-header">
-          <h2 id="lineup-dialog-title" className="visually-hidden">
-            Week {week}: {getTeamName(team.user)} vs {getTeamName(opponent.user)}
-          </h2>
-          <div className="lineup-dialog-week">
-            <WeekNavigator weeks={weeks} week={week} onChange={onWeekChange} />
-            {isLive && <span className="live-chip">Live</span>}
-          </div>
-          <CloseButton onClick={onClose} />
-        </header>
+        <LineupDialogHeader titleId={TITLE_ID} matchup={matchup} />
 
         <div className="h2h-row h2h-scores">
           <TeamScore team={team} side="left" isAhead={result === 'win'} />
           <span className="h2h-vs" aria-hidden="true">vs</span>
-          <TeamScore team={opponent} side="right" isAhead={result === 'loss'} />
+          {opponent
+            ? <TeamScore team={opponent} side="right" isAhead={result === 'loss'} />
+            : <ByeScore side="right" isAhead={result === 'loss'} />}
         </div>
 
         <MatchupStats
@@ -79,7 +58,7 @@ export function LineupDialog({ matchup, isLive, median, weeks, onWeekChange, slo
           opponent={opponent}
           teamLineup={teamLineup}
           opponentLineup={opponentLineup}
-          median={result === 'unplayed' ? undefined : median}
+          median={result === 'unplayed' ? undefined : teamSeason.weeklyMedians.get(week)}
         />
 
         {starterRows.length > 0 && (

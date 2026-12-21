@@ -37,7 +37,8 @@ export function BenchValue({ bench }: { bench: BenchStats | null }) {
   );
 }
 
-export function ScheduleStrengthValue({ strength }: { strength: ScheduleStrength }) {
+export function ScheduleStrengthValue({ strength }: { strength: ScheduleStrength | null }) {
+  if (!strength) return <UnknownValue reason="No opponent faced: only byes" />;
   const { difference, opponentAverage, leagueAverage } = strength;
   const rounded = roundToTenths(difference);
   const difficulty = rounded > 0 ? 'harder' : rounded < 0 ? 'easier' : 'even';

@@ -4,74 +4,57 @@ import {
   COLUMN_GROUPS_HIDDEN_BY_DEFAULT,
   HIDDEN_COLUMN_GROUPS_STORAGE_KEY
 } from '../../constants/leaderboardColumnGroups';
-import { FIRST_WEEK } from '../../constants/weeks';
-import { useTeamSelectionContext } from '../../context/teamSelectionContext';
-import { getAllPlayLeaderboard, getLeaderboardWeeks } from '../../domain/leaderboard';
+import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
+import { getAllPlayLeaderboard } from '../../domain/leaderboard';
 import { DEFAULT_SORT } from '../../domain/leaderboardSort';
+import { getWeeks } from '../../domain/matchups';
+import { LeaderboardView, useLeaderboardView } from '../../hooks/useLeaderboardView';
 import { useMidGameInjuries } from '../../hooks/useMidGameInjuries';
+import { useScheduleSwappedSeason } from '../../hooks/useScheduleSwappedSeason';
 import { useStoredSet } from '../../hooks/useStoredSet';
-import { useUrlParamsSync } from '../../hooks/useUrlParamsSync';
 import { Season } from '../../types/models';
-import { readUrlParam } from '../../utils/urlParams';
 import { Segment, SegmentedControl } from '../common/SegmentedControl';
 import { WeekNavigator } from '../common/WeekNavigator';
 import { Leaderboard } from './Leaderboard';
 import { getColumnState } from './leaderboardColumns';
 import { WeeklyTrend } from './WeeklyTrend';
 
-type LeaderboardView = 'season' | 'week';
-
 const VIEWS: Segment<LeaderboardView>[] = [
   { value: 'season', label: 'Season' },
   { value: 'week', label: 'Week by week' }
 ];
 
-const NO_WEEK = 0;
-
 interface LeaderboardSectionProps {
   season: Season;
 }
 
-function readWeekFromUrl(weeks: number[]): number | null {
-  const linkedWeek = Number(readUrlParam('week'));
-  return weeks.includes(linkedWeek) ? linkedWeek : null;
-}
-
 export function LeaderboardSection({ season }: LeaderboardSectionProps) {
-  const { completedMatchups: matchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame } = season;
+  const { userId, scheduleSwap } = useSeasonSelectionContext();
+  const swappedSeason = useScheduleSwappedSeason(season, scheduleSwap);
+  const { completedMatchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame } = swappedSeason;
 
-  const weeks = useMemo(() => getLeaderboardWeeks(matchups, lastRegularSeasonWeek), [matchups, lastRegularSeasonWeek]);
-  const latestWeek = weeks[weeks.length - 1] ?? NO_WEEK;
-
-  const [linkedWeek] = useState(() => readWeekFromUrl(weeks));
-  const [view, setView] = useState<LeaderboardView>(linkedWeek ? 'week' : 'season');
-  const [selectedWeek, setSelectedWeek] = useState(linkedWeek ?? latestWeek);
-  const week = weeks.includes(selectedWeek) ? selectedWeek : latestWeek;
-
-  useUrlParamsSync({ week: view === 'week' ? String(week) : null });
+  const weeks = useMemo(() => getWeeks(completedMatchups), [completedMatchups]);
+  const { view, week, weekRange, setView, setWeek } = useLeaderboardView(weeks);
 
   const hiddenGroups = useStoredSet(HIDDEN_COLUMN_GROUPS_STORAGE_KEY, COLUMN_GROUP_KEYS, COLUMN_GROUPS_HIDDEN_BY_DEFAULT);
   const { data: injuries, loading: isLoadingInjuries } = useMidGameInjuries(season, weeks, !hiddenGroups.keys.has('injuries'));
   const [sort, setSort] = useState(DEFAULT_SORT);
 
-  const entries = useMemo(() => {
-    if (view === 'week') {
-      return getAllPlayLeaderboard(matchups, teamUsers, { from: week, to: week }, { hasMedianGame, injuries });
-    }
-    return getAllPlayLeaderboard(
-      matchups,
-      teamUsers,
-      { from: FIRST_WEEK, to: lastRegularSeasonWeek },
-      { officialStandings, hasMedianGame, injuries }
-    );
-  }, [view, week, matchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame, injuries]);
+  const entries = useMemo(
+    () => getAllPlayLeaderboard(completedMatchups, teamUsers, weekRange, {
+      officialStandings: view === 'season' ? officialStandings : undefined,
+      hasMedianGame,
+      lastMedianGameWeek: lastRegularSeasonWeek,
+      injuries
+    }),
+    [completedMatchups, teamUsers, weekRange, view, officialStandings, hasMedianGame, lastRegularSeasonWeek, injuries]
+  );
 
   const columnState = useMemo(
     () => getColumnState(entries, { isLoadingInjuries }, hiddenGroups.keys, sort),
     [entries, isLoadingInjuries, hiddenGroups.keys, sort]
   );
-  const { selectedUserId } = useTeamSelectionContext();
-  const selectedUser = teamUsers.find(user => user.id === selectedUserId) ?? null;
+  const selectedUser = teamUsers.find(user => user.id === userId);
 
   if (weeks.length === 0) return null;
 
@@ -79,18 +62,12 @@ export function LeaderboardSection({ season }: LeaderboardSectionProps) {
     <Leaderboard
       entries={entries}
       viewControls={<SegmentedControl label="Leaderboard view" segments={VIEWS} value={view} onChange={setView} />}
-      weekNavigator={view === 'week' && <WeekNavigator weeks={weeks} week={week} onChange={setSelectedWeek} />}
+      weekNavigator={view === 'week' && <WeekNavigator weeks={weeks} week={week} onChange={setWeek} />}
       hiddenGroups={hiddenGroups}
       columnState={columnState}
       onSortChange={setSort}
       footer={selectedUser && (
-        <WeeklyTrend
-          matchups={matchups}
-          user={selectedUser}
-          columns={columnState.availableColumns}
-          hasMedianGame={hasMedianGame}
-          injuries={injuries}
-        />
+        <WeeklyTrend season={swappedSeason} user={selectedUser} columns={columnState.availableColumns} injuries={injuries} />
       )}
     />
   );

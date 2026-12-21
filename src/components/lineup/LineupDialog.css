@@ -131,6 +131,11 @@
   font-size: var(--font-size-sm);
 }
 
+.h2h-bye {
+  font-style: italic;
+  color: var(--text-subtle);
+}
+
 .h2h-team-points {
   font-family: var(--font-display), sans-serif;
   font-size: 2.5rem;
