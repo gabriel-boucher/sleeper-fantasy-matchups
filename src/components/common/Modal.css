@@ -2,7 +2,7 @@
   --modal-padding: var(--space-5);
 
   width: min(var(--modal-width, 820px), calc(100vw - 2 * var(--space-4)));
-  max-height: min(85vh, 900px);
+  max-height: min(85svh, 900px);
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;

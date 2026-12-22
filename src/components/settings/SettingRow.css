@@ -51,3 +51,9 @@
 .setting-row-input.is-invalid {
   border-color: var(--loss);
 }
+
+@media (pointer: coarse) {
+  .setting-row-input {
+    font-size: 16px;
+  }
+}
