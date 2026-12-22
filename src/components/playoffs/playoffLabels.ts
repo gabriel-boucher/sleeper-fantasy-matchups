@@ -24,7 +24,7 @@ export const BRACKET_LABELS: Record<BracketKind, string> = {
   toiletBowl: 'Toilet bowl'
 };
 
-const PANEL_TITLES: Record<BracketMode, string> = {
+const SECTION_TITLES: Record<BracketMode, string> = {
   recorded: 'Playoffs',
   projected: 'Playoffs simulation',
   resimulated: 'Playoffs'
@@ -34,15 +34,15 @@ function getScheduleSwapLabel({ user, scheduleOwner }: ScheduleSwap): string {
   return `${getTeamName(user)} on ${getTeamName(scheduleOwner)}'s schedule`;
 }
 
-export function getPlayoffPanelTitle(mode: BracketMode, { isCustomized }: Season, scheduleSwap: ScheduleSwap | null): string {
+export function getPlayoffSectionTitle(mode: BracketMode, { isCustomized }: Season, scheduleSwap: ScheduleSwap | null): string {
   const qualifiers = [
     mode === 'resimulated' && isCustomized ? CUSTOM_SETTINGS_LABEL : null,
     scheduleSwap && getScheduleSwapLabel(scheduleSwap)
   ];
-  return [PANEL_TITLES[mode], ...qualifiers.filter(qualifier => qualifier !== null)].join(' — ');
+  return [SECTION_TITLES[mode], ...qualifiers.filter(qualifier => qualifier !== null)].join(' — ');
 }
 
-export function getPlayoffPanelHint(mode: BracketMode, season: Season, scheduleSwap: ScheduleSwap | null): string | undefined {
+export function getPlayoffSectionHint(mode: BracketMode, season: Season, scheduleSwap: ScheduleSwap | null): string | undefined {
   const swapHint = scheduleSwap ? ` Standings use ${getScheduleSwapLabel(scheduleSwap)}.` : '';
   if (mode === 'resimulated') return getResimulatedHint(season.isCustomized) + swapHint;
   return mode === 'projected' ? getSimulationHint(season.lastRegularSeasonWeek, season.liveWeek) + swapHint : undefined;

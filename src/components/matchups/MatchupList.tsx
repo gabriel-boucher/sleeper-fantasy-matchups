@@ -1,7 +1,6 @@
-import { CSSProperties, ReactNode } from 'react';
+import { CSSProperties } from 'react';
 import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
 import { getPlayedMatchups } from '../../domain/matchups';
-import { Section } from '../common/Section';
 import { MatchupCard } from './MatchupCard';
 import { getMatchupGroups, MatchupGroup } from './matchupGroups';
 import './MatchupList.css';
@@ -10,28 +9,23 @@ const COLUMN_COUNT = 2;
 
 interface MatchupListProps {
   splitAfterWeek: number | null;
-  headerContent: ReactNode;
 }
 
-export function MatchupList({ splitAfterWeek, headerContent }: MatchupListProps) {
+export function MatchupList({ splitAfterWeek }: MatchupListProps) {
   const { matchups, liveMatchup } = useSeasonSelectionContext().teamSeason;
   const groups = getMatchupGroups(getPlayedMatchups(matchups), liveMatchup, splitAfterWeek);
 
+  if (groups.length === 0) return <p className="empty-state">No games played yet this season.</p>;
+
   return (
-    <Section title="Weekly matchups" actions={headerContent}>
-      {groups.length > 0 ? (
-        <div className="matchup-groups">
-          {groups.map(group => (
-            <div key={group.title ?? 'all'} className="matchup-group">
-              {group.title && <h4 className="matchup-group-title">{group.title}</h4>}
-              <MatchupGrid group={group} />
-            </div>
-          ))}
+    <div className="matchup-groups">
+      {groups.map(group => (
+        <div key={group.title ?? 'all'} className="matchup-group">
+          {group.title && <h3 className="matchup-group-title">{group.title}</h3>}
+          <MatchupGrid group={group} />
         </div>
-      ) : (
-        <p className="empty-state">No games played yet this season.</p>
-      )}
-    </Section>
+      ))}
+    </div>
   );
 }
 

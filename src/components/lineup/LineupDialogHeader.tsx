@@ -1,7 +1,7 @@
 import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
 import { getTeamName } from '../../domain/teams';
 import { Matchup } from '../../types/models';
-import { CloseButton } from '../common/CloseButton';
+import { ModalHeader } from '../common/ModalHeader';
 import { WeekNavigator } from '../common/WeekNavigator';
 import { getOpponentName } from '../matchups/opponentLabels';
 
@@ -15,7 +15,7 @@ export function LineupDialogHeader({ titleId, matchup }: LineupDialogHeaderProps
   const { week, team } = matchup;
 
   return (
-    <header className="lineup-dialog-header">
+    <ModalHeader onClose={closeLineup}>
       <h2 id={titleId} className="visually-hidden">
         Week {week}: {getTeamName(team.user)} vs {getOpponentName(matchup)}
       </h2>
@@ -23,7 +23,6 @@ export function LineupDialogHeader({ titleId, matchup }: LineupDialogHeaderProps
         <WeekNavigator weeks={teamSeason.weeksWithMatchupCard} week={week} onChange={showLineup} />
         {matchup === teamSeason.liveMatchup && <span className="live-chip">Live</span>}
       </div>
-      <CloseButton onClick={closeLineup} />
-    </header>
+    </ModalHeader>
   );
 }

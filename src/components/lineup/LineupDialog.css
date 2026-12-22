@@ -10,21 +10,6 @@
   --slot-db: #fe95b9;
   --slot-text: #10131a;
   --slot-column: 56px;
-
-  width: min(820px, calc(100vw - 2 * var(--space-4)));
-  max-height: min(85vh, 900px);
-}
-
-.lineup-dialog-content {
-  padding: var(--space-5);
-}
-
-.lineup-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
 }
 
 .lineup-dialog-week {
@@ -398,10 +383,6 @@
 @media (max-width: 560px) {
   .lineup-dialog {
     --slot-column: 44px;
-  }
-
-  .lineup-dialog-content {
-    padding: var(--space-4);
   }
 
   .lineup-player-info .player-avatar {

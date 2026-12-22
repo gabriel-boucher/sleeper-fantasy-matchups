@@ -1,28 +1,5 @@
 .league-settings-dialog {
-  width: min(760px, calc(100vw - 2 * var(--space-4)));
-  max-height: min(88vh, 960px);
-  overflow: hidden;
-}
-
-.league-settings-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.league-settings-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.league-settings-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-5) var(--space-3);
-  border-bottom: 1px solid var(--border);
+  --modal-width: 760px;
 }
 
 .league-settings-title {
@@ -33,19 +10,10 @@
   text-transform: uppercase;
 }
 
-.league-settings-body {
+.league-settings-sections {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.league-settings-body > * {
-  flex-shrink: 0;
 }
 
 .league-settings-section-title {
@@ -62,7 +30,7 @@
 
 .league-settings-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: var(--space-3);
 }
 
@@ -136,15 +104,6 @@
   letter-spacing: var(--letter-spacing-caps);
   text-transform: uppercase;
   color: var(--text-muted);
-}
-
-.league-settings-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
 }
 
 .league-settings-footer-actions {

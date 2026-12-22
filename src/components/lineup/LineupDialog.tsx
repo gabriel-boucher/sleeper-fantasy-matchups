@@ -5,6 +5,7 @@ import { getResult } from '../../domain/matchups';
 import { useWeekLineup } from '../../hooks/useWeekLineup';
 import { Matchup, Season } from '../../types/models';
 import { Modal } from '../common/Modal';
+import { ModalBody } from '../common/ModalBody';
 import { ByeScore } from './ByeScore';
 import { LineupDialogHeader } from './LineupDialogHeader';
 import { getBenchRows, getStarterRows } from './lineupRows';
@@ -42,9 +43,9 @@ export function LineupDialog({ season, matchup }: LineupDialogProps) {
 
   return (
     <Modal className="lineup-dialog" labelledBy={TITLE_ID} onClose={closeLineup} onKeyDown={stepWeekWithArrowKeys}>
-      <div className="lineup-dialog-content">
-        <LineupDialogHeader titleId={TITLE_ID} matchup={matchup} />
+      <LineupDialogHeader titleId={TITLE_ID} matchup={matchup} />
 
+      <ModalBody>
         <div className="h2h-row h2h-scores">
           <TeamScore team={team} side="left" isAhead={result === 'win'} />
           <span className="h2h-vs" aria-hidden="true">vs</span>
@@ -65,7 +66,7 @@ export function LineupDialog({ season, matchup }: LineupDialogProps) {
           <LineupSection title="Starters" rows={starterRows} injuredPlayerIds={injuredStarterIds} />
         )}
         {benchRows.length > 0 && <LineupSection title="Bench" rows={benchRows} />}
-      </div>
+      </ModalBody>
     </Modal>
   );
 }

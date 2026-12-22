@@ -1,4 +1,5 @@
 import { KeyboardEventHandler, MouseEvent, ReactNode, SyntheticEvent, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import './Modal.css';
 
 interface ModalProps {
@@ -26,7 +27,7 @@ export function Modal({ className, labelledBy, onClose, onKeyDown, children }: M
     onClose();
   }
 
-  return (
+  return createPortal(
     <dialog
       ref={dialogRef}
       className={`modal ${className}`}
@@ -37,6 +38,7 @@ export function Modal({ className, labelledBy, onClose, onKeyDown, children }: M
       aria-labelledby={labelledBy}
     >
       {children}
-    </dialog>
+    </dialog>,
+    document.body
   );
 }

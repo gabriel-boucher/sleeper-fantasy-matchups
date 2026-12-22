@@ -2,12 +2,12 @@ import { SeasonSelectionProvider } from '../../context/SeasonSelectionProvider';
 import { useCountedSeason } from '../../hooks/useCountedSeason';
 import { useRegularSeason } from '../../hooks/useRegularSeason';
 import { Season, UserId } from '../../types/models';
-import { LeaderboardSection } from '../leaderboard/LeaderboardSection';
+import { LeaderboardPanel } from '../leaderboard/LeaderboardPanel';
 import { SelectedLineup } from '../lineup/SelectedLineup';
 import { PlayoffPanel } from '../playoffs/PlayoffPanel';
-import { RecordSummary } from '../record/RecordSummary';
 import { LiveWeekSwitch } from './LiveWeekSwitch';
 import { SeasonPhaseFilter } from './SeasonPhaseFilter';
+import { SeasonPanel } from './SeasonPanel';
 import { TeamFilters } from './TeamFilters';
 
 interface SeasonContentProps {
@@ -28,8 +28,8 @@ export function SeasonContent({ season: adjustedSeason, searchedUserId }: Season
       {liveWeek !== null && (
         <LiveWeekSwitch liveWeek={liveWeek} isCounted={isLiveWeekCounted} onChange={setWantsLiveWeekCounted} />
       )}
-      <RecordSummary splitAfterWeek={phase === 'combined' ? season.lastRegularSeasonWeek : null} />
-      <LeaderboardSection season={countedSeason} />
+      <SeasonPanel splitAfterWeek={phase === 'combined' ? season.lastRegularSeasonWeek : null} />
+      <LeaderboardPanel season={countedSeason} />
       <PlayoffPanel season={countedRegularSeason} liveMatchups={allLiveMatchups} forecastSources={forecastSources} />
       <SelectedLineup season={season} />
     </SeasonSelectionProvider>

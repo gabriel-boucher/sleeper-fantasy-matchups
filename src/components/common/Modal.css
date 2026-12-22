@@ -1,11 +1,16 @@
 .modal {
+  --modal-padding: var(--space-5);
+
+  width: min(var(--modal-width, 820px), calc(100vw - 2 * var(--space-4)));
+  max-height: min(85vh, 900px);
   padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 12px 40px rgba(16, 24, 40, 0.25);
-  overscroll-behavior: contain;
 }
 
 html:has(.modal[open]) {
@@ -15,4 +20,38 @@ html:has(.modal[open]) {
 
 .modal::backdrop {
   background: rgba(10, 12, 16, 0.55);
+}
+
+.modal-header,
+.modal-footer {
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--modal-padding);
+  background: var(--surface);
+}
+
+.modal-header {
+  top: 0;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-footer {
+  bottom: 0;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.modal-body {
+  padding: var(--space-4) var(--modal-padding);
+}
+
+@media (max-width: 560px) {
+  .modal {
+    --modal-padding: var(--space-4);
+  }
 }

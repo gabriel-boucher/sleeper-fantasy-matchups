@@ -1,5 +1,4 @@
 import { ReactNode } from 'react';
-import { SectionHeader } from './SectionHeader';
 import './Section.css';
 
 interface SectionProps {
@@ -12,8 +11,11 @@ interface SectionProps {
 
 export function Section({ title, titleHint, actions, className = '', children }: SectionProps) {
   return (
-    <section className={`panel-section ${className}`}>
-      <SectionHeader title={title} level="h3" titleHint={titleHint} actions={actions} />
+    <section className={`section ${className}`}>
+      <div className="section-header">
+        <h2 className="section-title" title={titleHint}>{title}</h2>
+        {actions}
+      </div>
       {children}
     </section>
   );

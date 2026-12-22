@@ -13,6 +13,7 @@ import { useMidGameInjuries } from '../../hooks/useMidGameInjuries';
 import { useScheduleSwappedSeason } from '../../hooks/useScheduleSwappedSeason';
 import { useStoredSet } from '../../hooks/useStoredSet';
 import { Season } from '../../types/models';
+import { Panel } from '../common/Panel';
 import { Segment, SegmentedControl } from '../common/SegmentedControl';
 import { WeekNavigator } from '../common/WeekNavigator';
 import { Leaderboard } from './Leaderboard';
@@ -24,11 +25,11 @@ const VIEWS: Segment<LeaderboardView>[] = [
   { value: 'week', label: 'Week by week' }
 ];
 
-interface LeaderboardSectionProps {
+interface LeaderboardPanelProps {
   season: Season;
 }
 
-export function LeaderboardSection({ season }: LeaderboardSectionProps) {
+export function LeaderboardPanel({ season }: LeaderboardPanelProps) {
   const { userId, scheduleSwap } = useSeasonSelectionContext();
   const swappedSeason = useScheduleSwappedSeason(season, scheduleSwap);
   const { completedMatchups, teamUsers, lastRegularSeasonWeek, officialStandings, hasMedianGame } = swappedSeason;
@@ -59,16 +60,18 @@ export function LeaderboardSection({ season }: LeaderboardSectionProps) {
   if (weeks.length === 0) return null;
 
   return (
-    <Leaderboard
-      entries={entries}
-      viewControls={<SegmentedControl label="Leaderboard view" segments={VIEWS} value={view} onChange={setView} />}
-      weekNavigator={view === 'week' && <WeekNavigator weeks={weeks} week={week} onChange={setWeek} />}
-      hiddenGroups={hiddenGroups}
-      columnState={columnState}
-      onSortChange={setSort}
-      footer={selectedUser && (
+    <Panel label="Leaderboard">
+      <Leaderboard
+        entries={entries}
+        viewControls={<SegmentedControl label="Leaderboard view" segments={VIEWS} value={view} onChange={setView} />}
+        weekNavigator={view === 'week' && <WeekNavigator weeks={weeks} week={week} onChange={setWeek} />}
+        hiddenGroups={hiddenGroups}
+        columnState={columnState}
+        onSortChange={setSort}
+      />
+      {selectedUser && (
         <WeeklyTrend season={swappedSeason} user={selectedUser} columns={columnState.availableColumns} injuries={injuries} />
       )}
-    />
+    </Panel>
   );
 }

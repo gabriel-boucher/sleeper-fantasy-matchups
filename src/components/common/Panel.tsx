@@ -1,19 +1,11 @@
 import { ReactNode } from 'react';
-import { SectionHeader } from './SectionHeader';
+import './Panel.css';
 
 interface PanelProps {
-  title: ReactNode;
-  titleHint?: string;
-  actions?: ReactNode;
-  className?: string;
+  label: string;
   children: ReactNode;
 }
 
-export function Panel({ title, titleHint, actions, className = '', children }: PanelProps) {
-  return (
-    <section className={`panel ${className}`}>
-      <SectionHeader title={title} level="h2" titleHint={titleHint} actions={actions} />
-      {children}
-    </section>
-  );
+export function Panel({ label, children }: PanelProps) {
+  return <section className="panel panel-stack" aria-label={label}>{children}</section>;
 }

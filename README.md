@@ -115,8 +115,8 @@ src/
     layout/        Page chrome (navbar, page content, sidebar layout)
     search/        Username form and search errors
     league/        Filters panel (league and season pickers, slots for the season filters)
-    season/        Season view, team / schedule filters, season phase filter and live week switch (rendered into the filters panel)
-    record/        Season record card and record tiles
+    season/        Season view and season panel, team / schedule filters, season phase filter and live week switch (rendered into the filters panel)
+    record/        Season record tiles and season points stats
     matchups/      Weekly matchup cards and list
     lineup/        Head-to-head lineup dialog and player avatars
     leaderboard/   All-play leaderboard, column picker, sortable headers, luck badges, weekly trend chart

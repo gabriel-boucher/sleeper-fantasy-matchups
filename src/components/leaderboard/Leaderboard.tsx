@@ -5,7 +5,7 @@ import { getLuckExtremes, getSpotsGainedInAllPlay, LeaderboardEntry, LuckExtreme
 import { getNextSort, Sort, sortEntries } from '../../domain/leaderboardSort';
 import { getTeamName } from '../../domain/teams';
 import { StoredSetState } from '../../hooks/useStoredSet';
-import { Panel } from '../common/Panel';
+import { Section } from '../common/Section';
 import { ColumnPicker, ColumnPickerGroup } from './ColumnPicker';
 import { RankChange } from './LeaderboardCells';
 import { Column, ColumnState } from './leaderboardColumns';
@@ -17,7 +17,6 @@ interface LeaderboardProps {
   entries: LeaderboardEntry[];
   viewControls?: ReactNode;
   weekNavigator?: ReactNode;
-  footer?: ReactNode;
   hiddenGroups: StoredSetState<ColumnGroupKey>;
   columnState: ColumnState;
   onSortChange: (sort: Sort) => void;
@@ -45,7 +44,6 @@ export function Leaderboard({
   entries,
   viewControls,
   weekNavigator,
-  footer,
   hiddenGroups,
   columnState,
   onSortChange
@@ -56,9 +54,8 @@ export function Leaderboard({
   const luckExtremes = getLuckExtremes(entries);
 
   return (
-    <Panel
+    <Section
       title="All-play leaderboard"
-      className="leaderboard"
       actions={
         <div className="leaderboard-controls">
           {viewControls}
@@ -104,8 +101,7 @@ export function Leaderboard({
           </tbody>
         </table>
       </div>
-      {footer}
-    </Panel>
+    </Section>
   );
 }
 

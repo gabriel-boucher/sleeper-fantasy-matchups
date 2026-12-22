@@ -5,11 +5,12 @@ import { ForecastSources } from '../../domain/scoreForecast';
 import { usePlayoffs } from '../../hooks/usePlayoffs';
 import { Matchup, Season } from '../../types/models';
 import { Panel } from '../common/Panel';
+import { Section } from '../common/Section';
 import { Segment, SegmentedControl } from '../common/SegmentedControl';
 import { BracketDisplay } from './bracketDisplay';
 import { BracketNavigator } from './BracketNavigator';
 import { PlayoffBracketGrid } from './PlayoffBracketGrid';
-import { getPlayoffPanelHint, getPlayoffPanelTitle } from './playoffLabels';
+import { getPlayoffSectionHint, getPlayoffSectionTitle } from './playoffLabels';
 import { getOddsStage } from './playoffOddsColumns';
 import { PlayoffOddsTable } from './PlayoffOddsTable';
 import './PlayoffPanel.css';
@@ -42,17 +43,22 @@ export function PlayoffPanel({ season, liveMatchups, forecastSources }: PlayoffP
   };
 
   return (
-    <Panel
-      title={getPlayoffPanelTitle(mode, season, scheduleSwap)}
-      titleHint={getPlayoffPanelHint(mode, season, scheduleSwap)}
-      className="playoff-panel"
-      actions={<SegmentedControl label="Playoff seeding" segments={SEEDINGS} value={seeding} onChange={setSeeding} />}
-    >
-      <div className="playoff-panel-body">
-        {hasToiletBowl && <BracketNavigator kind={kind} onChange={setRequestedKind} />}
-        <PlayoffBracketGrid bracket={bracket} display={display} />
-        {odds && odds.length > 0 && <PlayoffOddsTable odds={odds} stage={getOddsStage(mode)} confirmedOutcomes={confirmedOutcomes} />}
-      </div>
+    <Panel label="Playoffs">
+      <Section
+        title={getPlayoffSectionTitle(mode, season, scheduleSwap)}
+        titleHint={getPlayoffSectionHint(mode, season, scheduleSwap)}
+        actions={<SegmentedControl label="Playoff seeding" segments={SEEDINGS} value={seeding} onChange={setSeeding} />}
+      >
+        <div className="playoff-section-body">
+          {hasToiletBowl && <BracketNavigator kind={kind} onChange={setRequestedKind} />}
+          <PlayoffBracketGrid bracket={bracket} display={display} />
+        </div>
+      </Section>
+      {odds && odds.length > 0 && (
+        <Section title="Playoff odds">
+          <PlayoffOddsTable odds={odds} stage={getOddsStage(mode)} confirmedOutcomes={confirmedOutcomes} />
+        </Section>
+      )}
     </Panel>
   );
 }

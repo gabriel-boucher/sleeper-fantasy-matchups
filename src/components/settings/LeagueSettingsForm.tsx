@@ -2,7 +2,9 @@ import { FormEvent } from 'react';
 import { SCORING_SETTING_GROUPS, ScoringSettingGroup } from '../../constants/scoringSettingGroups';
 import { useSettingsDraftContext } from '../../context/settingsDraftContext';
 import { LeagueSettings } from '../../types/models';
-import { CloseButton } from '../common/CloseButton';
+import { ModalBody } from '../common/ModalBody';
+import { ModalFooter } from '../common/ModalFooter';
+import { ModalHeader } from '../common/ModalHeader';
 import { AdvancedScoringSection } from './AdvancedScoringSection';
 import { MedianGameSettingRow } from './MedianGameSettingRow';
 import { ScoringSettingFieldset } from './ScoringSettingFieldset';
@@ -28,33 +30,34 @@ export function LeagueSettingsForm({ titleId, advancedGroups, onApply, onClose }
   }
 
   return (
-    <form className="league-settings-content" onSubmit={submit}>
-      <header className="league-settings-header">
+    <form onSubmit={submit}>
+      <ModalHeader onClose={onClose}>
         <h2 id={titleId} className="league-settings-title">League settings</h2>
-        <CloseButton onClick={onClose} />
-      </header>
+      </ModalHeader>
 
-      <div className="league-settings-body">
-        <SettingsSection title="League format">
-          <div className="league-settings-group">
-            <MedianGameSettingRow />
-          </div>
-        </SettingsSection>
+      <ModalBody>
+        <div className="league-settings-sections">
+          <SettingsSection title="League format">
+            <div className="league-settings-group">
+              <MedianGameSettingRow />
+            </div>
+          </SettingsSection>
 
-        <SettingsSection title="Scoring">
-          {SCORING_SETTING_GROUPS.map(group => <ScoringSettingFieldset key={group.id} group={group} />)}
-        </SettingsSection>
+          <SettingsSection title="Scoring">
+            {SCORING_SETTING_GROUPS.map(group => <ScoringSettingFieldset key={group.id} group={group} />)}
+          </SettingsSection>
 
-        <AdvancedScoringSection groups={advancedGroups} />
-      </div>
+          <AdvancedScoringSection groups={advancedGroups} />
+        </div>
+      </ModalBody>
 
-      <footer className="league-settings-footer">
+      <ModalFooter>
         <SettingsActionButton onClick={draft.resetToDefaults}>Reset to league defaults</SettingsActionButton>
         <div className="league-settings-footer-actions">
           <SettingsActionButton onClick={onClose}>Cancel</SettingsActionButton>
           <SettingsActionButton type="submit" isPrimary disabled={draft.hasInvalidValue}>Apply</SettingsActionButton>
         </div>
-      </footer>
+      </ModalFooter>
     </form>
   );
 }
