@@ -38,7 +38,8 @@ interface PlayoffsOptions {
 export interface PlayoffsState {
   bracket: PlayoffBracket | null;
   kind: BracketKind;
-  hasToiletBowl: boolean;
+  hasLosersBracket: boolean;
+  playoffFieldSize: number;
   mode: BracketMode;
   odds: PlayoffOdds[] | null;
   confirmedOutcomes: Map<UserId, ConfirmedOutcome> | null;
@@ -85,16 +86,17 @@ export function usePlayoffs({ season: leagueSeason, liveMatchups, forecastSource
   const realOrder = useMemo(() => realRosterOrder.map(rosterId => season.rosterOwners.get(rosterId)!.id), [realRosterOrder, season.rosterOwners]);
   const allPlayOrder = useMemo(() => (simulation?.allPlay ? toUserIds(simulation.allPlay) : leaderboardAllPlayOrder), [simulation, leaderboardAllPlayOrder]);
 
-  const { playoffTeamCount } = season;
+  const { playoffTeamCount, losersBracketType } = season;
   const canProject = !usesRecordedBrackets && canProjectPlayoffs(season);
   const projectedBrackets = useMemo(
-    () => (canProject && playoffTeamCount !== null ? getProjectedBrackets(realRosterOrder, playoffTeamCount) : null),
-    [canProject, realRosterOrder, playoffTeamCount]
+    () => (canProject && playoffTeamCount !== null ? getProjectedBrackets(realRosterOrder, playoffTeamCount, losersBracketType) : null),
+    [canProject, realRosterOrder, playoffTeamCount, losersBracketType]
   );
   const brackets = usesRecordedBrackets ? fetchedBrackets : projectedBrackets;
 
-  const hasToiletBowl = !!brackets && getSeedRosterIds(brackets.losers).length > 0;
-  const kind = hasToiletBowl ? requestedKind : 'winners';
+  const playoffFieldSize = brackets ? getSeedRosterIds(brackets.winners).length : 0;
+  const hasLosersBracket = !!brackets && getSeedRosterIds(brackets.losers).length > 0;
+  const kind = hasLosersBracket && requestedKind !== 'winners' ? losersBracketType : 'winners';
 
   const bracketInputs = useMemo((): BracketInputsByKind | null => {
     if (!brackets) return null;
@@ -104,7 +106,7 @@ export function usePlayoffs({ season: leagueSeason, liveMatchups, forecastSource
         kind: bracketKind,
         seeding,
         specs: isWinners ? brackets.winners : brackets.losers,
-        seedOffset: isWinners ? 0 : getSeedRosterIds(brackets.winners).length,
+        seedOffset: isWinners ? 0 : playoffFieldSize,
         weeklyPoints: withLivePoints(season.completedWeeklyPoints, liveMatchups),
         liveWeek: season.liveWeek,
         rosterOwners: season.rosterOwners,
@@ -114,10 +116,10 @@ export function usePlayoffs({ season: leagueSeason, liveMatchups, forecastSource
         allPlayOrder
       };
     };
-    return { winners: toInputs('winners'), toiletBowl: hasToiletBowl ? toInputs('toiletBowl') : null };
-  }, [brackets, hasToiletBowl, seeding, season, liveMatchups, firstPlayoffWeek, realOrder, allPlayOrder]);
+    return { winners: toInputs('winners'), losers: hasLosersBracket ? toInputs(losersBracketType) : null };
+  }, [brackets, hasLosersBracket, losersBracketType, playoffFieldSize, seeding, season, liveMatchups, firstPlayoffWeek, realOrder, allPlayOrder]);
 
-  const shownInputs = kind === 'toiletBowl' ? bracketInputs?.toiletBowl : bracketInputs?.winners;
+  const shownInputs = kind === 'winners' ? bracketInputs?.winners : bracketInputs?.losers;
   const bracket = useMemo(() => (shownInputs ? buildPlayoffBracket(shownInputs) : null), [shownInputs]);
   const championshipOdds = useChampionshipOdds({ bracketInputs, pairing: season.playoffPairing, forecastScore, isEnabled: !isProjected });
 
@@ -125,5 +127,5 @@ export function usePlayoffs({ season: leagueSeason, liveMatchups, forecastSource
   const confirmedOutcomes = seeding === 'real' ? realConfirmedOutcomes : null;
   const regularSeasonOdds = simulation && (seeding === 'allPlay' ? simulation.allPlay : simulation.real);
   const odds = isProjected ? regularSeasonOdds : championshipOdds;
-  return { bracket, kind, hasToiletBowl, mode, odds, confirmedOutcomes };
+  return { bracket, kind, hasLosersBracket, playoffFieldSize, mode, odds, confirmedOutcomes };
 }

@@ -55,6 +55,7 @@ Values that don't exist (an old league, a team not in that season) are ignored, 
 
 - **Finished weeks only.** A week counts once Sleeper moves on to the next week. The current week only appears in the live card.
 - **Regular season only** for the leaderboard, based on the league's playoff start week. The season record and matchups include playoff games.
+- **Playoff weeks without an opponent** still count until the last playoff week. A bye is a win (a loss in the toilet bowl), and a team with no game left is shown as **Eliminated** and takes a loss. Its points count in the playoff leaderboard and chart.
 - **Real standings** use Sleeper's official records, so leagues that give a win for beating the weekly median are ranked correctly.
 - **All-play.** Each week, a team's score is compared with every other team's score that week.
 - **Best lineup.** Fills the league's lineup slots (QB, RB, WR, TE, FLEX, SUPER_FLEX, K, DEF, IDP) from the whole roster, strictest slots first, each with the best eligible player left. Player positions come from Sleeper's player list (about 2.5 MB), which is downloaded at most once a day and cached in the browser.
@@ -120,7 +121,7 @@ src/
     matchups/      Weekly matchup cards and list
     lineup/        Head-to-head lineup dialog and player avatars
     leaderboard/   All-play leaderboard, column picker, sortable headers, luck badges, weekly trend chart
-    playoffs/      Playoff panel: playoff and toilet bowl brackets, simulated playoff odds table
+    playoffs/      Playoff panel: playoff and toilet bowl (or consolation) brackets, simulated playoff odds table
     settings/      League settings gear and dialog (median game and custom scoring)
     home/          Home page illustrations
   pages/           Top-level pages (home page, main page)
@@ -149,7 +150,7 @@ Most stats live in `src/domain/` as plain functions:
 | `schedules.ts` | Records against another team's schedule, best/worst schedule |
 | `scheduleSwap.ts` | Whole season replayed with two teams trading schedules |
 | `seasonPhase.ts` | Regular season, playoff or combined matchups |
-| `playoffByes.ts` | Win or loss credited for each playoff bye week |
+| `unopposedWeeks.ts` | Playoff weeks without an opponent: win or loss credited for a bye, loss once eliminated |
 | `leaderboard.ts` | All-play ranking, real rank, luck, strength of schedule |
 | `leaderboardSort.ts` | Leaderboard sort orders and tie-breaks |
 | `projections.ts` | Projected points for lineups and matchups |
@@ -160,10 +161,10 @@ Most stats live in `src/domain/` as plain functions:
 | `bracketSeeding.ts` | Bracket seeds and standings order |
 | `bracketLayout.ts` | Grid rows of each bracket match and bye |
 | `projectedBracket.ts` | Bracket built from a ranked order of teams before the playoffs start |
-| `playoffOdds.ts` | Monte Carlo playoff odds: playoffs, byes, title, toilet bowl and last place |
+| `playoffOdds.ts` | Monte Carlo playoff odds: playoffs, byes, title, toilet bowl and last place, or consolation bracket and its winner |
 | `simulatedStandings.ts` | Plays out the remaining weeks for the simulation, with real or all-play seeding |
 | `scoringModel.ts` | Each team's scoring average and spread, pulled toward the league's |
-| `playoffClinching.ts` | Teams mathematically sure to make the playoffs or the toilet bowl |
+| `playoffClinching.ts` | Teams mathematically sure to make the playoffs or miss them |
 | `seasonProgress.ts` | Which weeks are finished and which one is live |
 | `injuries.ts` | Starters who left their game injured |
 

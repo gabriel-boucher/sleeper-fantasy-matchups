@@ -1,19 +1,19 @@
 import { ConfirmedOutcome } from '../../domain/playoffClinching';
 import { PlayoffOdds } from '../../domain/playoffOdds';
 import { UserId } from '../../types/models';
-import { getColumnLabel, getSeedHeader, getShownColumns, OddsStage } from './playoffOddsColumns';
+import { getColumnLabel, getSeedHeader, getShownColumns, OddsFormat } from './playoffOddsColumns';
 import { PlayoffOddsRow } from './PlayoffOddsRow';
 import './PlayoffOddsTable.css';
 
 interface PlayoffOddsTableProps {
   odds: PlayoffOdds[];
-  stage: OddsStage;
+  format: OddsFormat;
   confirmedOutcomes: Map<UserId, ConfirmedOutcome> | null;
 }
 
-export function PlayoffOddsTable({ odds, stage, confirmedOutcomes }: PlayoffOddsTableProps) {
-  const columns = getShownColumns(odds, stage);
-  const headers = [...columns.map(column => ({ label: getColumnLabel(column), hint: column.hint })), getSeedHeader(stage)];
+export function PlayoffOddsTable({ odds, format, confirmedOutcomes }: PlayoffOddsTableProps) {
+  const columns = getShownColumns(odds, format);
+  const headers = [...columns.map(column => ({ label: getColumnLabel(column), hint: column.hint })), getSeedHeader(format.stage)];
 
   return (
     <div className="data-table-scroll">
@@ -34,6 +34,7 @@ export function PlayoffOddsTable({ odds, stage, confirmedOutcomes }: PlayoffOdds
               odds={teamOdds}
               position={i + 1}
               columns={columns}
+              losersBracketType={format.losersBracketType}
               confirmedOutcome={confirmedOutcomes?.get(teamOdds.user.id) ?? null}
             />
           ))}

@@ -7,6 +7,6 @@
   color: var(--win);
 }
 
-.confirmed-outcome-badge.toiletBowl {
+.confirmed-outcome-badge.losersBracket {
   color: var(--loss);
 }

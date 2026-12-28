@@ -1,5 +1,6 @@
 import { Series } from '../../constants/weeklyChartSeries';
 import { WeeklyScore } from '../../domain/weeklyMetrics';
+import { formatOrMissing } from '../../utils/format';
 import { SeriesSwatch } from './SeriesSwatch';
 import './WeeklyChartTooltip.css';
 
@@ -18,7 +19,7 @@ export function WeeklyChartTooltip({ score, shownSeries, format, x, side }: Week
       {shownSeries.map(series => (
         <div key={series.key} className="weekly-chart-tooltip-row">
           <SeriesSwatch seriesKey={series.key} />
-          <strong>{format(score[series.key])}</strong>
+          <strong>{formatOrMissing(score[series.key], format)}</strong>
           <span>{series.label}</span>
         </div>
       ))}

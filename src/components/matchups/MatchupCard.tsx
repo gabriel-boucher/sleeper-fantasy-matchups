@@ -1,11 +1,11 @@
 import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
-import { getResult, MatchupResult } from '../../domain/matchups';
+import { getResult, isHeadToHead, MatchupResult } from '../../domain/matchups';
 import { getGameResult } from '../../domain/records';
 import { getTeamName } from '../../domain/teams';
-import { GameResult, Matchup, Team } from '../../types/models';
+import { GameResult, Matchup, Team, UnopposedReason } from '../../types/models';
 import { formatPoints } from '../../utils/format';
 import { TickingPoints } from '../common/TickingPoints';
-import { BYE_LABEL, getOpponentName } from './opponentLabels';
+import { getOpponentName, UNOPPOSED_LABELS } from './opponentLabels';
 import { RESULT_LABELS } from './resultLabels';
 import './MatchupCard.css';
 
@@ -22,7 +22,7 @@ interface MatchupCardProps {
 
 export function MatchupCard({ matchup, isLive = false }: MatchupCardProps) {
   const { teamSeason, showLineup } = useSeasonSelectionContext();
-  const { week, team, opponent } = matchup;
+  const { week, team } = matchup;
   const result = getResult(matchup);
   const hasStarted = result !== 'unplayed';
   const median = teamSeason.weeklyMedians.get(week);
@@ -42,7 +42,9 @@ export function MatchupCard({ matchup, isLive = false }: MatchupCardProps) {
       </span>
       <span className="matchup-teams">
         <TeamRow team={team} isAhead={result === 'win'} />
-        {opponent ? <TeamRow team={opponent} isAhead={result === 'loss'} /> : <ByeRow />}
+        {isHeadToHead(matchup)
+          ? <TeamRow team={matchup.opponent} isAhead={result === 'loss'} />
+          : <UnopposedRow reason={matchup.unopposedWeek.reason} />}
       </span>
       <span className="matchup-result">
         {isLive ? <LiveBadge hasStarted={hasStarted} /> : <ResultBadge result={result} />}
@@ -77,10 +79,10 @@ function MedianValue({ median, points }: { median: number; points: number }) {
   );
 }
 
-function ByeRow() {
+function UnopposedRow({ reason }: { reason: UnopposedReason }) {
   return (
-    <span className="matchup-team matchup-bye">
-      <span className="team-name">{BYE_LABEL}</span>
+    <span className="matchup-team matchup-unopposed">
+      <span className="team-name">{UNOPPOSED_LABELS[reason]}</span>
     </span>
   );
 }

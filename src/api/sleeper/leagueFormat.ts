@@ -29,6 +29,6 @@ export function getLastScheduledWeek(matchupDtosByWeek: MatchupDtosByWeek): numb
   return scheduledWeeks.length > 0 ? Math.max(...scheduledWeeks) : null;
 }
 
-function isScheduled(entry: MatchupDto): boolean {
+export function isScheduled(entry: MatchupDto): boolean {
   return entry.matchup_id !== null;
 }

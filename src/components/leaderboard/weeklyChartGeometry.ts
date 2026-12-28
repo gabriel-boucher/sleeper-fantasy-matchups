@@ -20,12 +20,17 @@ export interface WeeklyChartGeometry {
   isWeekLabeled: (week: number, index: number) => boolean;
 }
 
+function getShownValues(scores: WeeklyScore[], shownSeries: Series[]): number[] {
+  const shownValues = scores.flatMap(score => shownSeries.flatMap(series => score[series.key] ?? []));
+  return shownValues.length > 0 ? shownValues : scores.map(score => score.team);
+}
+
 export function getWeeklyChartGeometry(scores: WeeklyScore[], shownSeries: Series[], width: number): WeeklyChartGeometry {
   const plotWidth = Math.max(width - CHART_MARGIN.left - CHART_MARGIN.right, 0);
   const plotHeight = CHART_HEIGHT - CHART_MARGIN.top - CHART_MARGIN.bottom;
   const plotBottom = CHART_MARGIN.top + plotHeight;
 
-  const shownValues = scores.flatMap(score => shownSeries.map(series => score[series.key]));
+  const shownValues = getShownValues(scores, shownSeries);
   const { min, max, ticks } = getReadableAxisScale(Math.min(...shownValues), Math.max(...shownValues), Y_TICK_COUNT);
 
   const lastIndex = scores.length - 1;
@@ -49,7 +54,15 @@ export function getWeeklyChartGeometry(scores: WeeklyScore[], shownSeries: Serie
     lastIndex,
     getX,
     getY,
-    getLinePath: key => scores.map((score, i) => `${i === 0 ? 'M' : 'L'}${getX(i)},${getY(score[key])}`).join(' '),
+    getLinePath: key =>
+      scores
+        .flatMap((score, i) => {
+          const value = score[key];
+          if (value === null) return [];
+          const isLineStart = i === 0 || scores[i - 1][key] === null;
+          return [`${isLineStart ? 'M' : 'L'}${getX(i)},${getY(value)}`];
+        })
+        .join(' '),
     isWeekLabeled: (week, index) => {
       const isOnLabelStep = (week - firstWeek) % weeksPerLabel === 0;
       const isClearOfLastLabel = lastWeek - week >= weeksPerLabel;

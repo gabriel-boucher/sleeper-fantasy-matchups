@@ -30,16 +30,17 @@ export function PlayoffPanel({ season, liveMatchups, forecastSources }: PlayoffP
   const { userId, scheduleSwap } = useSeasonSelectionContext();
   const [seeding, setSeeding] = useState<PlayoffSeeding>('real');
   const [requestedKind, setRequestedKind] = useState<BracketKind>('winners');
-  const { bracket, kind, hasToiletBowl, mode, odds, confirmedOutcomes } =
+  const { bracket, kind, hasLosersBracket, playoffFieldSize, mode, odds, confirmedOutcomes } =
     usePlayoffs({ season, liveMatchups, forecastSources, seeding, requestedKind, scheduleSwap });
+
+  const { losersBracketType } = season;
 
   if (!bracket) return null;
 
   const display: BracketDisplay = {
-    isToiletBowl: kind === 'toiletBowl',
+    kind,
     showsSeedChanges: seeding === 'allPlay',
-    selectedUserId: userId,
-    teamCount: season.rosterOwners.size
+    selectedUserId: userId
   };
 
   return (
@@ -50,13 +51,17 @@ export function PlayoffPanel({ season, liveMatchups, forecastSources }: PlayoffP
         actions={<SegmentedControl label="Playoff seeding" segments={SEEDINGS} value={seeding} onChange={setSeeding} />}
       >
         <div className="playoff-section-body">
-          {hasToiletBowl && <BracketNavigator kind={kind} onChange={setRequestedKind} />}
+          {hasLosersBracket && <BracketNavigator kind={kind} losersBracketType={losersBracketType} onChange={setRequestedKind} />}
           <PlayoffBracketGrid bracket={bracket} display={display} />
         </div>
       </Section>
       {odds && odds.length > 0 && (
         <Section title="Playoff odds">
-          <PlayoffOddsTable odds={odds} stage={getOddsStage(mode)} confirmedOutcomes={confirmedOutcomes} />
+          <PlayoffOddsTable
+            odds={odds}
+            format={{ stage: getOddsStage(mode), losersBracketType, playoffFieldSize }}
+            confirmedOutcomes={confirmedOutcomes}
+          />
         </Section>
       )}
     </Panel>

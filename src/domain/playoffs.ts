@@ -1,13 +1,13 @@
 import { CHAMPIONSHIP_PLACE } from '../constants/playoffs';
-import { BracketMatchSpec, BracketSource, PlayoffRoundType, RosterId, Season, User, UserId, WeeklyPoints } from '../types/models';
+import { BracketMatchSpec, BracketSource, LosersBracketType, PlayoffRoundType, RosterId, Season, User, UserId, WeeklyPoints } from '../types/models';
 import { BracketLayout, getBracketLayout, RowSpan } from './bracketLayout';
-import { findFinal, getLastRound, isFirstAdvancing, Pair, sortSpecsByRound } from './bracketPlay';
+import { findFinal, getLastRound, isFirstAdvancing, isOnChampionshipPath, Pair, sortSpecsByRound } from './bracketPlay';
 import { getSeedRosterIds } from './bracketSeeding';
 import { getPointsOverWeeks, hasPointsFromWeek } from './weeklyPoints';
 
 export type PlayoffSeeding = 'real' | 'allPlay';
 
-export type BracketKind = 'winners' | 'toiletBowl';
+export type BracketKind = 'winners' | LosersBracketType;
 export type BracketMode = 'recorded' | 'projected' | 'resimulated';
 
 export interface PlayoffTeam {
@@ -20,6 +20,7 @@ export interface PlayoffTeam {
 export interface PlayoffMatch {
   id: number;
   place: number | null;
+  bestPlaceAtStake: number | null;
   teams: [PlayoffTeam | null, PlayoffTeam | null];
   winnerIndex: 0 | 1 | null;
   isLive: boolean;
@@ -49,6 +50,7 @@ export interface PlayoffBracket {
   byes: PlayoffBye[];
   rowCount: number;
   champion: PlayoffTeam | null;
+  championPlace: number;
 }
 
 export interface PlayoffInputs {
@@ -92,6 +94,11 @@ interface ResolvedMatch {
   isLive: boolean;
 }
 
+interface PlacesAtStake {
+  winner: number;
+  loser: number;
+}
+
 type TeamFactory = (slot: BracketSlot, points?: number | null) => PlayoffTeam;
 
 export function canProjectPlayoffs({ playoffTeamCount, completedMatchups }: Season): boolean {
@@ -116,11 +123,12 @@ export function buildPlayoffBracket(inputs: PlayoffInputs): PlayoffBracket | nul
   const championSlot = final ? getWinner(matches.get(final.id)!) : null;
 
   return {
-    rounds: groupIntoRounds([...matches.values()], layout, toTeam),
+    rounds: groupIntoRounds([...matches.values()], layout, inputs, toTeam),
     byes: layout.byes.map(bye => ({ team: toTeam(getSeededSlot(bye.rosterId, seeding)), round: bye.round, row: bye.row })),
     rowCount: layout.rowCount,
-    finalStandings: getFinalStandings([...matches.values()], inputs.kind, inputs.rosterOwners.size, toTeam),
-    champion: championSlot && toTeam(championSlot)
+    finalStandings: getFinalStandings([...matches.values()], inputs, toTeam),
+    champion: championSlot && toTeam(championSlot),
+    championPlace: getPlacesAtStake(CHAMPIONSHIP_PLACE, inputs).winner
   };
 }
 
@@ -162,6 +170,17 @@ function getRoundLength(round: number, lastRound: number, roundType: PlayoffRoun
 
 export function isLowerScoreAdvancing(kind: BracketKind): boolean {
   return kind === 'toiletBowl';
+}
+
+function getPlacesAtStake(place: number, { kind, seedOffset, rosterOwners }: PlayoffInputs): PlacesAtStake {
+  if (isLowerScoreAdvancing(kind)) return { winner: rosterOwners.size + 1 - place, loser: rosterOwners.size - place };
+  return { winner: seedOffset + place, loser: seedOffset + place + 1 };
+}
+
+function getBestPlaceAtStake(spec: BracketMatchSpec, inputs: PlayoffInputs): number | null {
+  if (spec.place === null || isOnChampionshipPath(spec)) return null;
+  const { winner, loser } = getPlacesAtStake(spec.place, inputs);
+  return Math.min(winner, loser);
 }
 
 export function getRoundWeeks(round: number, lastRound: number, firstPlayoffWeek: number, roundType: PlayoffRoundType): number[] {
@@ -218,21 +237,27 @@ function getLoser({ slots, winnerIndex }: ResolvedMatch): BracketSlot | null {
   return winnerIndex === null ? null : slots[1 - winnerIndex];
 }
 
-function groupIntoRounds(matches: ResolvedMatch[], layout: BracketLayout, toTeam: TeamFactory): PlayoffRound[] {
+function groupIntoRounds(matches: ResolvedMatch[], layout: BracketLayout, inputs: PlayoffInputs, toTeam: TeamFactory): PlayoffRound[] {
   const rounds = new Map<number, PlayoffRound>();
   matches.forEach(match => {
     const { spec, weeks } = match;
     const round = rounds.get(spec.round) ?? { round: spec.round, weeks, matches: [] };
-    round.matches.push(toPlayoffMatch(match, layout, toTeam));
+    round.matches.push(toPlayoffMatch(match, layout, inputs, toTeam));
     rounds.set(spec.round, round);
   });
   return [...rounds.values()].map(round => ({ ...round, matches: sortMainMatchesFirst(round.matches) }));
 }
 
-function toPlayoffMatch({ spec, slots, points, winnerIndex, isLive }: ResolvedMatch, layout: BracketLayout, toTeam: TeamFactory): PlayoffMatch {
+function toPlayoffMatch(
+  { spec, slots, points, winnerIndex, isLive }: ResolvedMatch,
+  layout: BracketLayout,
+  inputs: PlayoffInputs,
+  toTeam: TeamFactory
+): PlayoffMatch {
   return {
     id: spec.id,
     place: spec.place,
+    bestPlaceAtStake: getBestPlaceAtStake(spec, inputs),
     teams: [slots[0] && toTeam(slots[0], points[0]), slots[1] && toTeam(slots[1], points[1])],
     winnerIndex,
     isLive,
@@ -245,17 +270,17 @@ function sortMainMatchesFirst(matches: PlayoffMatch[]): PlayoffMatch[] {
   return [...matches].sort((a, b) => getRank(a) - getRank(b) || a.id - b.id);
 }
 
-function getFinalStandings(matches: ResolvedMatch[], kind: BracketKind, teamCount: number, toTeam: TeamFactory): FinalPlace[] {
+function getFinalStandings(matches: ResolvedMatch[], inputs: PlayoffInputs, toTeam: TeamFactory): FinalPlace[] {
   return matches
     .flatMap(match => {
       const { place } = match.spec;
       if (place === null) return [];
-      const [winnerPlace, loserPlace] = kind === 'toiletBowl' ? [teamCount + 1 - place, teamCount - place] : [place, place + 1];
+      const places = getPlacesAtStake(place, inputs);
       const winner = getWinner(match);
       const loser = getLoser(match);
       return [
-        { place: winnerPlace, team: winner && toTeam(winner) },
-        { place: loserPlace, team: loser && toTeam(loser) }
+        { place: places.winner, team: winner && toTeam(winner) },
+        { place: places.loser, team: loser && toTeam(loser) }
       ];
     })
     .sort((a, b) => a.place - b.place);

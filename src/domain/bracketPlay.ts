@@ -15,6 +15,7 @@ export interface BracketPlayRules<T> {
   pairing: PlayoffPairing;
   toEntrant: (seedRosterId: RosterId) => T;
   getSeed: (entrant: T) => number;
+  isRecordedEntrant: (spec: BracketMatchSpec, entrant: T) => boolean;
   playMatch: (spec: BracketMatchSpec, entrants: Pair<T>) => MatchOutcome<T>;
 }
 
@@ -27,9 +28,6 @@ export function sortSpecsByRound(specs: BracketMatchSpec[]): BracketMatchSpec[] 
 export function withInferredSources(specs: BracketMatchSpec[]): BracketMatchSpec[] {
   const specsByRound = sortSpecsByRound(specs);
   const claimedFeeds = new Set(specsByRound.flatMap(spec => spec.sources.flatMap(source => (source && source.kind !== 'seed' ? [toFeedKey(source.kind, source.matchId)] : []))));
-  specsByRound
-    .filter(spec => spec.recordedWinner !== null && isSeededAfter(specsByRound, spec.recordedWinner, spec.round))
-    .forEach(spec => claimedFeeds.add(toFeedKey('winner', spec.id)));
 
   const claimNextFeed = (kind: FeedKind, round: number): BracketSource | null => {
     const feeder = specsByRound.find(spec => spec.round === round - 1 && spec.place === null && !claimedFeeds.has(toFeedKey(kind, spec.id)));
@@ -51,10 +49,6 @@ export function isOnChampionshipPath({ place }: BracketMatchSpec): boolean {
 
 function toFeedKey(kind: FeedKind, matchId: number): string {
   return `${kind}:${matchId}`;
-}
-
-function isSeededAfter(specsByRound: BracketMatchSpec[], rosterId: RosterId, round: number): boolean {
-  return specsByRound.some(spec => spec.round > round && spec.sources.some(source => source?.kind === 'seed' && source.rosterId === rosterId));
 }
 
 export function getLastRound(specs: BracketMatchSpec[]): number {
@@ -113,10 +107,16 @@ export function playBracket<T>(specsInPlayOrder: BracketMatchSpec[], rules: Brac
 function getReseededEntrants<T>(
   mainSpecs: BracketMatchSpec[],
   advancing: T[],
-  { getSeed }: BracketPlayRules<T>,
+  { getSeed, isRecordedEntrant }: BracketPlayRules<T>,
   resolveSource: (source: BracketSource | null) => T | null
 ): Map<BracketMatchSpec, T[]> {
-  const placed = new Map(mainSpecs.map(spec => [spec, spec.sources.flatMap(source => (source?.kind === 'seed' ? resolveSource(source) ?? [] : []))]));
+  const getPlacedEntrants = (spec: BracketMatchSpec): T[] =>
+    spec.sources.flatMap(source => {
+      const entrant = resolveSource(source);
+      if (entrant === null) return [];
+      return source?.kind === 'seed' || isRecordedEntrant(spec, entrant) ? [entrant] : [];
+    });
+  const placed = new Map(mainSpecs.map(spec => [spec, getPlacedEntrants(spec)]));
   const placedSeeds = new Set([...placed.values()].flat().map(getSeed));
   const waitingBestFirst = advancing.filter(entrant => !placedSeeds.has(getSeed(entrant))).sort((a, b) => getSeed(a) - getSeed(b));
   const getBestPlacedSeed = (spec: BracketMatchSpec) => Math.min(...placed.get(spec)!.map(getSeed));

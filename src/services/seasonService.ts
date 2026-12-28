@@ -6,8 +6,8 @@ import { toOfficialStandings, toRosterOwners, toTeamIdsByManagerId, toTeamUsers,
 import { LEAGUE_DATA_CACHE_DURATION_MS } from '../constants/cache';
 import { DEFAULT_WEEK_COUNT, FIRST_WEEK } from '../constants/weeks';
 import { getStartingPositions, getStartingSlotNames, getStartingSlots } from '../domain/lineup';
-import { getByeResults } from '../domain/playoffByes';
 import { getLastCompletedWeek, getLiveWeek, getWeekCount, isCurrentSeason } from '../domain/seasonProgress';
+import { getUnopposedWeeks } from '../domain/unopposedWeeks';
 import { BestLineupContext, Brackets, LeagueRules, LeagueSettings, Matchup, PlayerDirectory, ProjectionSettings, Season } from '../types/models';
 import { range } from '../utils/collections';
 import { withExpiringCache } from '../utils/expiringCache';
@@ -71,13 +71,13 @@ function toSeason(leagueId: string, data: SeasonData): Season {
   const liveWeek = getLiveWeek(leagueDto.season, nflState, weekCount);
   const defaultSettings: LeagueSettings = { scoring: leagueDto.scoring_settings ?? {}, hasMedianGame: rules.hasMedianGame };
   const lastRegularSeasonWeek = rules.regularSeasonEnd ?? getLastScheduledWeek(matchupDtosByWeek) ?? weekCount;
-  const byeResults = getByeResults(brackets, {
+  const unopposedWeeks = getUnopposedWeeks(brackets, [...rosterOwners.keys()], {
     firstPlayoffWeek: lastRegularSeasonWeek + 1,
     roundType: rules.playoffRoundType,
     losersBracketType: rules.losersBracketType
   });
   const matchups = [...matchupDtosByWeek].flatMap(([week, matchupDtos]) =>
-    toMatchups(matchupDtos, { week, isFinal: week <= lastCompletedWeek }, { rosterOwners, bestLineupContext, byeResults })
+    toMatchups(matchupDtos, { week, isFinal: week <= lastCompletedWeek }, { rosterOwners, bestLineupContext, unopposedWeeks })
   );
 
   return {
@@ -91,8 +91,9 @@ function toSeason(leagueId: string, data: SeasonData): Season {
     lastRegularSeasonWeek,
     playoffRoundType: rules.playoffRoundType,
     playoffPairing: rules.playoffPairing,
+    losersBracketType: rules.losersBracketType,
     playoffTeamCount: rules.playoffTeamCount,
-    byeResults,
+    unopposedWeeks,
     hasMedianGame: rules.hasMedianGame,
     hasHeadToHead: hasHeadToHead(matchupDtosByWeek),
     officialStandings: toOfficialStandings(rosterDtos, rosterOwners),

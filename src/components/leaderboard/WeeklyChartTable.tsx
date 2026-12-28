@@ -1,5 +1,6 @@
 import { SERIES } from '../../constants/weeklyChartSeries';
 import { WeeklyMetric, WeeklyScore } from '../../domain/weeklyMetrics';
+import { formatOrMissing } from '../../utils/format';
 
 interface WeeklyChartTableProps {
   scores: WeeklyScore[];
@@ -22,7 +23,7 @@ export function WeeklyChartTable({ scores, metric, title }: WeeklyChartTableProp
           {scores.map(score => (
             <tr key={score.week}>
               <th scope="row">{score.week}</th>
-              {SERIES.map(series => <td key={series.key}>{metric.format(score[series.key])}</td>)}
+              {SERIES.map(series => <td key={series.key}>{formatOrMissing(score[series.key], metric.format)}</td>)}
             </tr>
           ))}
         </tbody>

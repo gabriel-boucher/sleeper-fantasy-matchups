@@ -5,7 +5,7 @@ import { createEmptyRecord } from './records';
 const GAMES_PER_WEEK_WITH_MEDIAN = 2;
 const TIE_VALUE = 0.5;
 
-export type ConfirmedOutcome = 'playoffs' | 'toiletBowl';
+export type ConfirmedOutcome = 'playoffs' | 'losersBracket';
 
 interface WinRange {
   userId: UserId;
@@ -24,7 +24,7 @@ export function getConfirmedOutcomes(season: Season): Map<UserId, ConfirmedOutco
     const teamsThatCouldPass = others.filter(other => other.most >= team.fewest).length;
     const teamsSurelyAhead = others.filter(other => other.fewest > team.most).length;
     if (teamsThatCouldPass < playoffTeamCount) confirmed.set(team.userId, 'playoffs');
-    else if (teamsSurelyAhead >= playoffTeamCount) confirmed.set(team.userId, 'toiletBowl');
+    else if (teamsSurelyAhead >= playoffTeamCount) confirmed.set(team.userId, 'losersBracket');
   });
   return confirmed;
 }

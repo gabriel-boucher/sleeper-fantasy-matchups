@@ -1,17 +1,17 @@
 import { CHAMPIONSHIP_PLACE, FIFTH_PLACE, FIRST_ROUND, THIRD_PLACE } from '../constants/playoffs';
-import { BracketMatchSpec, Brackets, BracketSource, RosterId } from '../types/models';
+import { BracketMatchSpec, Brackets, BracketSource, LosersBracketType, RosterId } from '../types/models';
 
 const MIN_BRACKET_TEAMS = 2;
 const SECOND_ROUND = 2;
 const MIN_ROUNDS_FOR_FIFTH_PLACE_GAME = 3;
 const TEAMS_PER_MATCH = 2;
 
-export function getProjectedBrackets(rosterIdsBestFirst: RosterId[], playoffTeamCount: number): Brackets {
+export function getProjectedBrackets(rosterIdsBestFirst: RosterId[], playoffTeamCount: number, losersBracketType: LosersBracketType): Brackets {
   const playoffTeams = rosterIdsBestFirst.slice(0, playoffTeamCount);
-  const toiletBowlTeamsWorstFirst = rosterIdsBestFirst.slice(playoffTeamCount).reverse();
+  const otherTeams = rosterIdsBestFirst.slice(playoffTeamCount);
   return {
     winners: buildBracket(playoffTeams),
-    losers: buildBracket(toiletBowlTeamsWorstFirst)
+    losers: buildBracket(losersBracketType === 'toiletBowl' ? otherTeams.reverse() : otherTeams)
   };
 }
 
@@ -23,14 +23,14 @@ function getSeedOrder(bracketSize: number): number[] {
   return order;
 }
 
-export function buildBracket(rosterIdsBySeed: RosterId[]): BracketMatchSpec[] {
+function buildBracket(rosterIdsBySeed: RosterId[]): BracketMatchSpec[] {
   const teamCount = rosterIdsBySeed.length;
   if (teamCount < MIN_BRACKET_TEAMS) return [];
 
   const specs: BracketMatchSpec[] = [];
   const addMatch = (round: number, sources: [BracketSource, BracketSource], place: number | null = null): number => {
     const id = specs.length + 1;
-    specs.push({ id, round, place, sources, recordedWinner: null });
+    specs.push({ id, round, place, sources, recordedEntrants: [null, null], recordedWinner: null });
     return id;
   };
   const toSeedSource = (seed: number): BracketSource => ({ kind: 'seed', rosterId: rosterIdsBySeed[seed - 1] });

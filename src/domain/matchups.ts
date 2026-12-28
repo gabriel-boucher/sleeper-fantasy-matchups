@@ -44,7 +44,7 @@ function isUnplayed({ isFinal, team, opponent }: Matchup): boolean {
 }
 
 function getPlayedResult(matchup: Matchup): GameResult {
-  return isHeadToHead(matchup) ? getGameResult(matchup.team.points, matchup.opponent.points) : matchup.byeResult;
+  return isHeadToHead(matchup) ? getGameResult(matchup.team.points, matchup.opponent.points) : matchup.unopposedWeek.result;
 }
 
 export function getResult(matchup: Matchup): MatchupResult {
@@ -61,7 +61,7 @@ export function getRecord(matchups: Matchup[]): TeamRecord {
 
 export function addMatchup(record: TeamRecord, matchup: Matchup): TeamRecord {
   if (isHeadToHead(matchup)) return addGame(record, matchup.team.points, matchup.opponent.points);
-  addResult(record, matchup.byeResult);
+  addResult(record, matchup.unopposedWeek.result);
   record.pointsFor += matchup.team.points;
   return record;
 }

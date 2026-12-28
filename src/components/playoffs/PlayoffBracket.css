@@ -205,7 +205,12 @@
   color: var(--text-subtle);
 }
 
-.playoff-champion.last-place {
+.playoff-champion.consolation {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.playoff-champion.toiletBowl {
   background: color-mix(in srgb, var(--loss) 10%, var(--surface));
   border-color: color-mix(in srgb, var(--loss) 45%, var(--border));
 }

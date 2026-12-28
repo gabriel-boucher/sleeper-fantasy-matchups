@@ -1,17 +1,17 @@
 import { KeyboardEvent } from 'react';
 import { useLineupPlayerStatusContext } from '../../context/lineupPlayerStatusContext';
 import { useSeasonSelectionContext } from '../../context/seasonSelectionContext';
-import { getResult } from '../../domain/matchups';
+import { getResult, isHeadToHead } from '../../domain/matchups';
 import { useWeekLineup } from '../../hooks/useWeekLineup';
 import { Matchup, Season } from '../../types/models';
 import { Modal } from '../common/Modal';
 import { ModalBody } from '../common/ModalBody';
-import { ByeScore } from './ByeScore';
 import { LineupDialogHeader } from './LineupDialogHeader';
 import { getBenchRows, getStarterRows } from './lineupRows';
 import { LineupSection } from './LineupSection';
 import { MatchupStats } from './MatchupStats';
 import { TeamScore } from './TeamScore';
+import { UnopposedScore } from './UnopposedScore';
 import './LineupDialog.css';
 
 const TITLE_ID = 'lineup-dialog-title';
@@ -49,9 +49,9 @@ export function LineupDialog({ season, matchup }: LineupDialogProps) {
         <div className="h2h-row h2h-scores">
           <TeamScore team={team} side="left" isAhead={result === 'win'} />
           <span className="h2h-vs" aria-hidden="true">vs</span>
-          {opponent
-            ? <TeamScore team={opponent} side="right" isAhead={result === 'loss'} />
-            : <ByeScore side="right" isAhead={result === 'loss'} />}
+          {isHeadToHead(matchup)
+            ? <TeamScore team={matchup.opponent} side="right" isAhead={result === 'loss'} />
+            : <UnopposedScore reason={matchup.unopposedWeek.reason} side="right" isAhead={result === 'loss'} />}
         </div>
 
         <MatchupStats

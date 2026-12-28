@@ -7,7 +7,7 @@ import { getResult, groupByWeek, hasAnyPoints } from './matchups';
 export interface WeeklyScore {
   week: number;
   team: number;
-  opponent: number;
+  opponent: number | null;
   average: number;
   median: number;
 }
@@ -91,7 +91,7 @@ export function toCumulativeScores(scores: WeeklyScore[]): WeeklyScore[] {
   const totals = { team: 0, opponent: 0, average: 0, median: 0 };
   return scores.map(({ week, team, opponent, average, median }) => {
     totals.team += team;
-    totals.opponent += opponent;
+    totals.opponent += opponent ?? 0;
     totals.average += average;
     totals.median += median;
     return { week, ...totals };
@@ -116,7 +116,7 @@ export function getWeeklyMetricScores(
       const leagueValues = weekMatchups.map(m => metric.valueOf(m, context)).filter((value): value is number => value !== null);
       const team = metric.valueOf(own, context);
       const opponent = opponentMatchup ? metric.valueOf(opponentMatchup, context) : null;
-      if (team === null || opponent === null || leagueValues.length === 0) return [];
+      if (team === null || leagueValues.length === 0) return [];
 
       return [{ week, team, opponent, average: getAverage(leagueValues), median: getMedian(leagueValues) }];
     })

@@ -34,7 +34,7 @@ function getMatchupsAgainstSchedule(matchups: Matchup[], userId: UserId, schedul
 }
 
 function withScheduledOpponent({ week, isFinal, team }: Matchup, scheduled: Matchup, userId: UserId): Matchup {
-  if (!isHeadToHead(scheduled)) return { week, isFinal, team, opponent: null, byeResult: scheduled.byeResult };
+  if (!isHeadToHead(scheduled)) return { week, isFinal, team, opponent: null, unopposedWeek: scheduled.unopposedWeek };
   const playedEachOther = scheduled.opponent.user.id === userId;
   return { week, isFinal, team, opponent: playedEachOther ? scheduled.team : scheduled.opponent };
 }

@@ -2,6 +2,7 @@ import { useTeamSelectionContext } from '../../context/teamSelectionContext';
 import { ConfirmedOutcome } from '../../domain/playoffClinching';
 import { PlayoffOdds } from '../../domain/playoffOdds';
 import { getTeamName } from '../../domain/teams';
+import { LosersBracketType } from '../../types/models';
 import { ConfirmedOutcomeBadge } from './ConfirmedOutcomeBadge';
 import { PlayoffOddsColumn } from './playoffOddsColumns';
 import { SplitOddsBar } from './SplitOddsBar';
@@ -10,10 +11,11 @@ interface PlayoffOddsRowProps {
   odds: PlayoffOdds;
   position: number;
   columns: PlayoffOddsColumn[];
+  losersBracketType: LosersBracketType;
   confirmedOutcome: ConfirmedOutcome | null;
 }
 
-export function PlayoffOddsRow({ odds, position, columns, confirmedOutcome }: PlayoffOddsRowProps) {
+export function PlayoffOddsRow({ odds, position, columns, losersBracketType, confirmedOutcome }: PlayoffOddsRowProps) {
   const { selectedUserId, selectTeam } = useTeamSelectionContext();
   const { user, mostLikelySeed } = odds;
 
@@ -23,7 +25,7 @@ export function PlayoffOddsRow({ odds, position, columns, confirmedOutcome }: Pl
       <th scope="row" className="team">
         <div className="team-cell">
           <span className="team-cell-name">{getTeamName(user)}</span>
-          {confirmedOutcome && <ConfirmedOutcomeBadge outcome={confirmedOutcome} />}
+          {confirmedOutcome && <ConfirmedOutcomeBadge outcome={confirmedOutcome} losersBracketType={losersBracketType} />}
         </div>
       </th>
       {columns.map(({ good, bad }) => (

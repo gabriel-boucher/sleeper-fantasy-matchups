@@ -6,6 +6,10 @@ const MINUS_SIGN = '−';
 
 export const MISSING_VALUE = '–';
 
+export function formatOrMissing(value: number | null, format: (value: number) => string): string {
+  return value === null ? MISSING_VALUE : format(value);
+}
+
 export function getInitials(name: string): string {
   return name
     .replace(/^@/, '')

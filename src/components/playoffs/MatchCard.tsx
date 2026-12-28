@@ -1,4 +1,4 @@
-import { PlayoffMatch, PlayoffTeam } from '../../domain/playoffs';
+import { isLowerScoreAdvancing, PlayoffMatch, PlayoffTeam } from '../../domain/playoffs';
 import { formatPoints, MISSING_VALUE } from '../../utils/format';
 import { BracketDisplay, getSelectedClass } from './bracketDisplay';
 import { getPlaceLabel } from './playoffLabels';
@@ -18,13 +18,13 @@ interface MatchRowProps {
   display: BracketDisplay;
 }
 
-function getHigherScorerIndex({ winnerIndex }: PlayoffMatch, { isToiletBowl }: BracketDisplay): number | null {
+function getHigherScorerIndex({ winnerIndex }: PlayoffMatch, { kind }: BracketDisplay): number | null {
   if (winnerIndex === null) return null;
-  return isToiletBowl ? 1 - winnerIndex : winnerIndex;
+  return isLowerScoreAdvancing(kind) ? 1 - winnerIndex : winnerIndex;
 }
 
 export function MatchCard({ match, display }: MatchCardProps) {
-  const placeLabel = getPlaceLabel(match.place, display.isToiletBowl, display.teamCount);
+  const placeLabel = match.bestPlaceAtStake && getPlaceLabel(match.bestPlaceAtStake);
   const higherScorerIndex = getHigherScorerIndex(match, display);
   const getResult = (index: number): MatchRowResult => {
     if (higherScorerIndex === null) return '';

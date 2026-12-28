@@ -1,11 +1,10 @@
-import { PlayoffTeam } from '../../domain/playoffs';
+import { BracketKind, PlayoffTeam } from '../../domain/playoffs';
 import { UserId } from '../../types/models';
 
 export interface BracketDisplay {
-  isToiletBowl: boolean;
+  kind: BracketKind;
   showsSeedChanges: boolean;
   selectedUserId?: UserId;
-  teamCount: number;
 }
 
 export function getSelectedClass(team: PlayoffTeam | null, { selectedUserId }: BracketDisplay): string {

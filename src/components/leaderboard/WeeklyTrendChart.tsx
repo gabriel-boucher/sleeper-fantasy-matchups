@@ -101,9 +101,12 @@ export function WeeklyTrendChart({ scores: weeklyScores, metric, teamName, isMed
                 <circle key={score.week} className="weekly-chart-dot team" cx={getX(i)} cy={getY(score.team)} r={DOT_RADIUS} />
               ))}
 
-              {activeScore && shownSeries.filter(series => series.key !== 'team').map(series => (
-                <circle key={series.key} className={`weekly-chart-dot ${series.key}`} cx={activeX} cy={getY(activeScore[series.key])} r={DOT_RADIUS} />
-              ))}
+              {activeScore && shownSeries.filter(series => series.key !== 'team').map(series => {
+                const value = activeScore[series.key];
+                return value !== null && (
+                  <circle key={series.key} className={`weekly-chart-dot ${series.key}`} cx={activeX} cy={getY(value)} r={DOT_RADIUS} />
+                );
+              })}
 
               <rect
                 className="weekly-chart-hit-area"

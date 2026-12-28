@@ -1,11 +1,11 @@
 import { BracketKind } from '../../domain/playoffs';
+import { LosersBracketType } from '../../types/models';
 import { StepDirection, StepNavigator } from '../common/StepNavigator';
 import { BRACKET_LABELS } from './playoffLabels';
 
-const BRACKET_KINDS: BracketKind[] = ['winners', 'toiletBowl'];
-
 interface BracketNavigatorProps {
   kind: BracketKind;
+  losersBracketType: LosersBracketType;
   onChange: (kind: BracketKind) => void;
 }
 
@@ -13,10 +13,12 @@ function getArrowLabel(direction: StepDirection, kind: BracketKind | undefined):
   return kind ? `Show ${BRACKET_LABELS[kind].toLowerCase()}` : `No ${direction} bracket`;
 }
 
-export function BracketNavigator({ kind, onChange }: BracketNavigatorProps) {
+export function BracketNavigator({ kind, losersBracketType, onChange }: BracketNavigatorProps) {
+  const kinds: BracketKind[] = ['winners', losersBracketType];
+
   return (
     <StepNavigator
-      steps={BRACKET_KINDS}
+      steps={kinds}
       value={kind}
       onChange={onChange}
       getArrowLabel={getArrowLabel}

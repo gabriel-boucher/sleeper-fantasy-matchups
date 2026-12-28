@@ -1,19 +1,20 @@
 import { getBestLineup } from '../../domain/lineup';
 import {
   BestLineupContext,
-  ByeMatchup,
-  ByeResults,
   HeadToHeadMatchup,
   Matchup,
   RosterId,
   Team,
   TeamRoster,
+  UnopposedMatchup,
+  UnopposedWeeks,
   User,
   UserId,
   WeeklyPoints,
   WeeklyRosters
 } from '../../types/models';
 import { groupBy } from '../../utils/collections';
+import { isScheduled } from './leagueFormat';
 import { MatchupDto, MatchupDtosByWeek } from './sleeperDto';
 
 type MatchupWeek = Pick<Matchup, 'week' | 'isFinal'>;
@@ -21,7 +22,7 @@ type MatchupWeek = Pick<Matchup, 'week' | 'isFinal'>;
 interface MatchupContext {
   rosterOwners: Map<RosterId, User>;
   bestLineupContext: BestLineupContext | null;
-  byeResults: ByeResults;
+  unopposedWeeks: UnopposedWeeks;
 }
 
 function toRoster(matchupDto: MatchupDto): TeamRoster | null {
@@ -52,7 +53,7 @@ function toTeam(user: User, matchupDto: MatchupDto, context: BestLineupContext |
 }
 
 export function toMatchups(matchupDtos: MatchupDto[], matchupWeek: MatchupWeek, context: MatchupContext): Matchup[] {
-  return [...toHeadToHeadMatchups(matchupDtos, matchupWeek, context), ...toByeMatchups(matchupDtos, matchupWeek, context)];
+  return [...toHeadToHeadMatchups(matchupDtos, matchupWeek, context), ...toUnopposedMatchups(matchupDtos, matchupWeek, context)];
 }
 
 function toHeadToHeadMatchups(
@@ -76,18 +77,20 @@ function toHeadToHeadMatchups(
   });
 }
 
-function toByeMatchups(
+function toUnopposedMatchups(
   matchupDtos: MatchupDto[],
   { week, isFinal }: MatchupWeek,
-  { rosterOwners, bestLineupContext, byeResults }: MatchupContext
-): ByeMatchup[] {
-  const weekByeResults = byeResults.get(week);
+  { rosterOwners, bestLineupContext, unopposedWeeks }: MatchupContext
+): UnopposedMatchup[] {
+  const isWeekPaired = matchupDtos.some(isScheduled);
+  if (!isWeekPaired) return [];
+
+  const unopposedWeeksByRoster = unopposedWeeks.get(week);
   return matchupDtos.flatMap(matchupDto => {
     const user = rosterOwners.get(matchupDto.roster_id);
-    const byeResult = weekByeResults?.get(matchupDto.roster_id);
-    const isUnscheduled = matchupDto.matchup_id === null;
-    return user && byeResult && isUnscheduled
-      ? [{ week, isFinal, team: toTeam(user, matchupDto, bestLineupContext), opponent: null, byeResult }]
+    const unopposedWeek = unopposedWeeksByRoster?.get(matchupDto.roster_id);
+    return user && unopposedWeek && !isScheduled(matchupDto)
+      ? [{ week, isFinal, team: toTeam(user, matchupDto, bestLineupContext), opponent: null, unopposedWeek }]
       : [];
   });
 }

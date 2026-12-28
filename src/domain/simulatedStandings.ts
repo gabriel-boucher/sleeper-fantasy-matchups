@@ -50,7 +50,7 @@ function scoreHeadToHeadWeek(standings: Map<UserId, TeamRecord>, { matchups, sco
     const record = getOrCreateRecord(standings, matchup.team.user.id);
     const points = scores.get(matchup.team.user.id)!;
     if (isHeadToHead(matchup)) addGame(record, points, scores.get(matchup.opponent.user.id)!);
-    else addResult(record, matchup.byeResult);
+    else addResult(record, matchup.unopposedWeek.result);
     if (median !== null) addResult(record, getGameResult(points, median));
   });
 }

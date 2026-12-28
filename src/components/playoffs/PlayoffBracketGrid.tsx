@@ -13,7 +13,7 @@ interface PlayoffBracketGridProps {
 }
 
 export function PlayoffBracketGrid({ bracket, display }: PlayoffBracketGridProps) {
-  const { isToiletBowl } = display;
+  const isToiletBowl = display.kind === 'toiletBowl';
   const lastRound = Math.max(...bracket.rounds.map(round => round.round));
   const columns = getBracketColumns(bracket.rounds.length, isToiletBowl);
   const { scrollRef, rememberScrollProgress } = useScrollMirroredOnChange<HTMLDivElement>(isToiletBowl);
@@ -25,7 +25,7 @@ export function PlayoffBracketGrid({ bracket, display }: PlayoffBracketGridProps
           <RoundColumn
             key={round.round}
             round={round}
-            name={getRoundName(round.round, lastRound, isToiletBowl)}
+            name={getRoundName(round.round, lastRound, display.kind)}
             column={columns.getRoundColumn(index)}
             byes={bracket.byes.filter(bye => bye.round === round.round)}
             rowCount={bracket.rowCount}
@@ -34,6 +34,7 @@ export function PlayoffBracketGrid({ bracket, display }: PlayoffBracketGridProps
         ))}
         <ChampionColumn
           champion={bracket.champion}
+          championPlace={bracket.championPlace}
           finalStandings={bracket.finalStandings}
           column={columns.endColumn}
           rowCount={bracket.rowCount}
